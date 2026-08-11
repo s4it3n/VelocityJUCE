@@ -1,57 +1,77 @@
-![PAMPLEJUCE](assets/images/pamplejuce.png)
-[![](https://github.com/sudara/pamplejuce/actions/workflows/build_and_test.yml/badge.svg)](https://github.com/sudara/pamplejuce/actions)
+# VelocityJUCE
 
-Pamplejuce is a ~~template~~ lifestyle for creating and building JUCE plugins in 2026.
+Declarative XML UI framework for JUCE audio plugins. Built with **CMake**.
 
-Out-of-the-box, it:
+[Pamplejuce](https://github.com/sudara/pamplejuce) (JUCE, Catch2, Melatonin Inspector, CLAP) auto-downloads to `.pamplejuce/` on first configure — you never commit or touch it.
 
-1. Runs C++23
-2. Uses JUCE 8.x as a git submodule (tracking develop).
-3. Uses CPM for dependency management.
-3. Relies on CMake 3.25 and higher for cross-platform building.
-4. Has [Catch2](https://github.com/catchorg/Catch2) v3.7.1 for the test framework and runner.
-5. Includes a `Tests` target and a `Benchmarks` target with examples to get started quickly.
-6. Has [Melatonin Inspector](https://github.com/sudara/melatonin_inspector) installed as a JUCE module to help relieve headaches when building plugin UI.
+## What you see (user-facing)
 
-It also has integration with GitHub Actions, specifically:
+```
+VelocityJUCE/
+├── plugin/                 ← your VST/AU/Standalone plugin
+├── velocity/               ← XML layout framework (rarely edit)
+├── cmake/                  ← build glue (ignore)
+├── CMakeLists.txt
+└── VERSION
+```
 
-1. Building and testing cross-platform (linux, macOS, Windows) binaries
-2. Running tests and benchmarks in CI
-3. Running [pluginval](http://github.com/tracktion/pluginval) 1.x against the binaries for plugin validation
-4. Config for [installing Intel IPP](https://www.intel.com/content/www/us/en/developer/tools/oneapi/ipp.html)
-5. [Code signing and notarization on macOS](https://melatonin.dev/blog/how-to-code-sign-and-notarize-macos-audio-plugins-in-ci/)
-6. [Windows code signing via Azure Trusted Signing](https://melatonin.dev/blog/code-signing-on-windows-with-azure-trusted-signing/)
+**Hidden / auto-generated:** `.pamplejuce/`, `cmake-build-debug/`
 
-It also contains:
+## Layout mapping (Android-inspired)
 
-1. A `.gitignore` for all platforms.
-2. A `.clang-format` file for keeping code tidy.
-3. A `VERSION` file that will propagate through JUCE and your app.
-4. A ton of useful comments and options around the CMake config.
+| Concept | VelocityJUCE |
+|---------|--------------|
+| Plugin | `plugin/` |
+| Framework | `velocity/` |
+| Manifest | `plugin/src/main/velocity.properties` |
+| Layout resources | `plugin/src/main/res/layout/` |
+| Images & graphics | `plugin/src/main/res/media/` |
+| Source code | `plugin/src/main/cpp/` |
+| Tests | `plugin/src/test/cpp/` |
 
-## How does this all work at a high level?
+## Build (CLion)
 
-Check out the [official Pamplejuce documentation](https://melatonin.dev/manuals/pamplejuce/how-does-this-all-work/).
+Open the repo root. Default build dir: `cmake-build-debug`.
 
-[![Arc - 2024-10-01 51@2x](https://github.com/user-attachments/assets/01d19d2d-fbac-481f-8cec-e9325b2abe57)](https://melatonin.dev/manuals/pamplejuce/how-does-this-all-work/)
+```bash
+cmake -B cmake-build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build cmake-build-debug
+ctest --test-dir cmake-build-debug --output-on-failure
+```
 
-## Setting up for YOUR project
+**Standalone:** `cmake-build-debug/VelocityJUCE_artefacts/Debug/Standalone/VelocityJUCE.exe`
 
-This is a template repo!
+After changing `velocity.properties` or `CMakeLists.txt`, reload CMake (Tools → CMake → Reload CMake Project).
 
-That means you can click "[Use this template](https://github.com/sudara/pamplejuce/generate)" here or at the top of the page to get your own copy (not fork) of the repo. Then you can make it private or keep it public, up to you.
+### Hide noise in CLion
 
-Then check out the [documentation](https://melatonin.dev/manuals/pamplejuce/setting-your-project-up/) so you know what to tweak.
+Right-click → **Mark Directory as → Excluded**:
 
-**Using an AI coding agent?** The included `CLAUDE.md` / `AGENTS.md` has a first-time setup wizard — just ask your agent to set up the project and it will walk you through naming, CI configuration, and code signing.
+- `.pamplejuce`
+- `cmake-build-debug`
 
-> [!NOTE]
-> Tests will immediately run and fail (go red) until you [set up code signing](https://melatonin.dev/manuals/pamplejuce/getting-started/code-signing/).
+## Where to edit
 
-## Having Issues?
+| Task | Location |
+|------|----------|
+| UI layout | `plugin/src/main/res/layout/layout.xml` |
+| Audio/DSP | `plugin/src/main/cpp/PluginProcessor.*` |
+| Custom widget | `plugin/src/main/cpp/components/*.cpp` |
+| Plugin identity | `plugin/src/main/velocity.properties` |
+| Framework internals | `velocity/` |
 
-Thanks to everyone who has contributed to the repository. 
+## Custom component (3 steps)
 
-This repository covers a _lot_ of ground. JUCE itself has a lot of surface area. It's a group effort to maintain the garden and keep things nice!
+See `plugin/README.md` — copy `StatusBadge.cpp`, add `VELOCITY_COMPONENT`, use in XML. **No CMake edits.**
 
-If something isn't just working out of the box — *it's probably not just you* — others are running into the problem, too, I promise. Check out [the official docs](https://melatonin.dev/manuals/pamplejuce), then please do [open an issue](https://github.com/sudara/pamplejuce/issues/new)!
+## Inspector
+
+- `inspect="true"` on root `<Window>` in layout.xml
+- **Ctrl+I** / **Cmd+I** at runtime
+- Wire buttons via `findComponentById()` (see `PluginProcessor.cpp`)
+
+## What's on GitHub
+
+`plugin/`, `velocity/`, `cmake/`, `CMakeLists.txt`, `VERSION`, `README.md`, `.github/workflows/`
+
+Not committed: `.pamplejuce/`, build dirs

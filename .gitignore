@@ -1,30 +1,23 @@
-CMakeLists.txt.user
-CMakeCache.txt
-CMakeFiles
-CMakeScripts
-Makefile
-cmake_install.cmake
-install_manifest.txt
-compile_commands.json
-CTestTestfile.cmake
-_deps
-**/.DS_Store
+# Build outputs
+build/
+cmake-build-debug/
+cmake-build-release/
+Builds/
 
-# It's nice to have the Builds folder exist, to remind us where it is
-Builds/*
-!Builds/.gitkeep
+# Pamplejuce + JUCE (auto-downloaded on first cmake configure)
+.pamplejuce/
 
-# This should never exist
-Install/*
+# Legacy layout (removed — use plugin/ and velocity/)
+source/
+assets/
+modules/
+tests/
 
-# Running CTest makes a bunch o junk
-Testing
+# IDE
+.idea/
+.vs/
+*.user
 
-# IDE config
-.idea
-
-# clion cmake builds
-cmake-build-debug
-cmake-build-release
-cmake-build-relwithdebinfo
-packaging/Output/*
+# OS
+.DS_Store
+Thumbs.db
