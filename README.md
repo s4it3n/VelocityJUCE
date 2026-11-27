@@ -1,15 +1,16 @@
 # VelocityJUCE
 
-A **modern JUCE plugin template**. XML layouts (Android-style resources) for the editor, full JUCE for DSP and anything XML cannot express. Velocity sits on JUCE — it does not replace it.
+A **modern plugin framework on JUCE**. XML layouts (Android-style resources) for the editor, full JUCE for DSP and anything XML cannot express. Velocity sits on JUCE — it does not replace it, slow it down, or hide it.
 
-Version **0.1.0-beta**.
+Version **0.1.0-beta**. Charter: [`OBJECTIVES.md`](OBJECTIVES.md).
 
 ## Why
 
-- **Same power as JUCE.** Raw `AudioProcessor`, `juce_dsp`, any `juce::Component`, Melatonin Inspector, Standalone + VST3.
-- **Lower learning curve.** `plugin/src/main/res/layout`, `media`, `cpp`, `velocity.properties`.
-- **XML is the default UI path; C++ is the logic path.** Bind with `parameterId`. Drop to a custom component when you need a JUCE widget Velocity does not ship yet.
-- **Easy to monitor.** Debug: save `layout.xml` or files in `res/media/` and the running editor reloads. Invalid XML shows a banner. **Ctrl+I** opens Inspector.
+- **Same power as JUCE.** `PluginProcessor` is still a `juce::AudioProcessor`. Override any JUCE method. Use `juce_dsp`, any `juce::Component`, Melatonin Inspector, Standalone + VST3.
+- **Same speed as JUCE.** No extra audio graph or copies. `prepare` / `processAudio` is your DSP.
+- **Lower learning curve.** `plugin/src/main/res/layout`, `media`, `cpp`, `velocity.properties`. Boilerplate lives in `velocity/` (`vj::VelocityProcessor`, editor, XML factory).
+- **XML is the default UI path; C++ is the logic path.** Bind with `parameterId`. Wrap any JUCE widget with `vj::Widget<T>` when a tag does not exist yet.
+- **Easy to monitor.** Debug: **Edit layout** switch, save `layout.xml` or `res/media/` to live-reload, XML error banner, **Ctrl+I** Inspector. Debug chrome is compiled out of Release.
 
 ## What gets installed from outside
 
@@ -87,7 +88,9 @@ Root:
 
 **Sample parameters (C++, not XML):** `gain`, `cutoff`, `resonance`, `bypass`, `filterType`.
 
-**When XML is not enough:** add `plugin/src/main/cpp/components/YourWidget.cpp`, wrap any JUCE component, `VELOCITY_COMPONENT (YourWidget, "YourWidget")`. See `LevelMeter.cpp`.
+**When XML is not enough:** add `plugin/src/main/cpp/components/YourWidget.cpp`. CMake picks up every `.cpp` in that folder. Subclass `vj::Widget<YourJuceComponent>`, implement `setup()`, then `VELOCITY_COMPONENT (YourWidget, "YourWidget")`. See `LevelMeter.cpp`. You can still write a full `VelocityComponent` and use any JUCE API.
+
+**Processor:** subclass `vj::VelocityProcessor` (in `velocity/VelocityProcessor.h`) and implement `prepare` / `processAudio`. JUCE boilerplate is the base class; you still override any `juce::AudioProcessor` method when you need the full surface.
 
 ## Build
 
@@ -101,6 +104,15 @@ ctest --test-dir cmake-build-debug --output-on-failure
 
 Reload CMake after changing `velocity.properties`. Mark `.pamplejuce` and the build dir **Excluded** in CLion.
 
+## Debug: Edit layout (not in shipping builds)
+
+Debug builds show a floating **Edit layout** switch (gold outline, on/off thumb) over the top-right of the plugin. It is a separate overlay, not a layout widget, and cannot be moved or stretched. It is compiled out of Release.
+
+- **Off (default):** use the plugin normally (knobs, buttons, menus). Melatonin selection/resize handles are hidden.
+- **On:** parameter tweaking is blocked; Melatonin overlay move/resize handles are shown.
+
+The plugin window stays resizable. Release/shipping builds have no overlay. Window resize still reflows the shipped UI.
+
 ## Inspector
 
 - `inspect="true"` on `<Window>` (sample debug UI)
@@ -109,6 +121,6 @@ Reload CMake after changing `velocity.properties`. Mark `.pamplejuce` and the bu
 
 ## What's on GitHub
 
-Committed: `plugin/`, `velocity/`, `cmake/`, `CMakeLists.txt`, `VERSION`, `README.md`, `.github/workflows/`
+Committed: `plugin/`, `velocity/`, `cmake/`, `CMakeLists.txt`, `VERSION`, `README.md`, `OBJECTIVES.md`, `.github/workflows/`
 
 Not committed: `.pamplejuce/`, build dirs, IDE folders

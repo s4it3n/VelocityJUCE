@@ -27,6 +27,9 @@ namespace vj
         bool loadFromFile (const juce::File& layoutFile, bool applyWindowSize = true);
 
         void toggleInspector();
+        /** Edit-layout mode: Melatonin overlay drag/resize on, parameter widgets ignore clicks. */
+        void setLayoutEditingEnabled (bool enabled);
+        void suppressInspectorOverlay();
         void refreshWindowIcons();
         void relayout();
 
@@ -42,6 +45,10 @@ namespace vj
 
     private:
         bool parseAndBuild (const juce::String& xmlString, bool applyWindowSize);
+        void openInspector (bool overlayEnabled);
+        void setMelatoninDraggingEnabled (bool enabled);
+        void setParameterWidgetsInteractive (bool interactive);
+        bool hideMelatoninOverlay();
         void captureDesignBounds();
         void clearLayout();
         void parseTheme (const juce::XmlElement& rootXml);
@@ -64,6 +71,7 @@ namespace vj
         juce::String lastError;
         int designWidth = 800;
         int designHeight = 540;
+        bool layoutEditingEnabled = false;
     };
 
 }

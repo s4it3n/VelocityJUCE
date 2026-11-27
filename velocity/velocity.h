@@ -31,8 +31,10 @@ BEGIN_JUCE_MODULE_DECLARATION
 #include "layout/ImageComponent.h"
 #include "layout/ComboBoxComponent.h"
 #include "layout/PanelComponent.h"
+#include "layout/VelocityWidget.h"
 #include "VelocityLayout.h"
 #include "VelocityEditor.h"
+#include "VelocityProcessor.h"
 
 namespace vj
 {
