@@ -17,11 +17,14 @@ class MyWidget final : public vj::VelocityComponent
 {
 public:
     void parse (const juce::XmlElement* element,
-                juce::AudioProcessorValueTreeState& vts,
+                vj::LayoutContext& context,
                 juce::Component& parent) override
     {
-        juce::ignoreUnused (vts);
-        view.setBounds (vj::XmlHelpers::parseBounds (element, { 0, 0, 100, 30 }));
+        juce::ignoreUnused (context);
+
+        if (! context.useFlexLayout)
+            view.setBounds (vj::XmlHelpers::parseBounds (element, { 0, 0, 100, 30 }));
+
         parent.addAndMakeVisible (view);
     }
 
@@ -42,4 +45,4 @@ Use standard attributes on any tag:
 - `id` — find later via `layout.findComponentById("myId")`
 - `parameterId` — auto-wire to APVTS (Knob, Button, ComboBox built-ins)
 
-Built-in tags: `Panel`, `Label`, `Button`, `Knob`, `ComboBox` (see `velocity/`).
+Built-in tags: `Panel`, `FlexPanel`, `Label`, `Button`, `Knob`, `ComboBox`, `Image` (see `velocity/`).

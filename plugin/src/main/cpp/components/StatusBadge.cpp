@@ -9,12 +9,13 @@ class StatusBadge final : public vj::VelocityComponent
 {
 public:
     void parse (const juce::XmlElement* element,
-                juce::AudioProcessorValueTreeState& vts,
+                vj::LayoutContext& context,
                 juce::Component& parent) override
     {
-        juce::ignoreUnused (vts);
+        juce::ignoreUnused (context);
 
-        badge.setBounds (vj::XmlHelpers::parseBounds (element, { 0, 0, 80, 24 }));
+        if (! context.useFlexLayout)
+            badge.setBounds (vj::XmlHelpers::parseBounds (element, { 0, 0, 80, 24 }));
 
         if (element->hasAttribute ("text"))
             badge.text = element->getStringAttribute ("text");

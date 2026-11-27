@@ -21,9 +21,8 @@ add_executable(Tests ${TestFiles})
 target_compile_features(Tests PRIVATE cxx_std_20)
 
 target_include_directories(Tests PRIVATE "${CMAKE_SOURCE_DIR}/plugin/src/main/cpp")
-target_sources(Tests PRIVATE "${CMAKE_SOURCE_DIR}/velocity/velocity.cpp")
-
 target_compile_definitions(Tests PRIVATE $<TARGET_PROPERTY:${PROJECT_NAME},COMPILE_DEFINITIONS>)
+target_sources(Tests PRIVATE $<TARGET_OBJECTS:velocity_framework>)
 target_link_libraries(Tests PRIVATE SharedCode Catch2::Catch2)
 set_target_properties(Tests PROPERTIES XCODE_GENERATE_SCHEME ON)
 

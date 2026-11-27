@@ -177,12 +177,19 @@ juce::AudioProcessorEditor* PluginProcessor::createEditor()
 {
     auto* editor = new vj::VelocityEditor (*this, apvts, BinaryData::layout_xml, BinaryData::layout_xmlSize);
 
-    if (auto* btn = dynamic_cast<juce::Button*> (editor->getLayout().findComponentById ("inspectButton")))
+    const auto wireUiCallbacks = [editor]()
     {
-        btn->onClick = [editor]() {
-            editor->getLayout().toggleInspector();
-        };
-    }
+        if (auto* btn = dynamic_cast<juce::Button*> (editor->getLayout().findComponentById ("inspectButton")))
+        {
+            btn->onClick = [editor]()
+            {
+                editor->getLayout().toggleInspector();
+            };
+        }
+    };
+
+    wireUiCallbacks();
+    editor->onLayoutReloaded = wireUiCallbacks;
 
     return editor;
 }

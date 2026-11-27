@@ -2,6 +2,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "../LayoutContext.h"
 
 namespace vj {
 
@@ -11,7 +12,7 @@ namespace vj {
         virtual ~VelocityComponent() = default;
 
         virtual void parse (const juce::XmlElement* element,
-                            juce::AudioProcessorValueTreeState& vts,
+                            LayoutContext& context,
                             juce::Component& parent) = 0;
 
         virtual juce::Component* getJuceComponent() = 0;
