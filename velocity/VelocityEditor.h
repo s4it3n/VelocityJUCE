@@ -36,7 +36,10 @@ namespace vj
             initEditor();
 
             if (! layout.loadFromString (xmlString))
+            {
                 setSize (800, 550);
+                repaint();
+            }
         }
 
         ~VelocityEditor() override
@@ -53,9 +56,25 @@ namespace vj
         void paint (juce::Graphics& g) override
         {
             g.fillAll (layout.getBackgroundColor());
+
+            if (layout.getLastError().isNotEmpty())
+            {
+                auto banner = getLocalBounds().removeFromTop (48);
+                g.setColour (juce::Colour (0xFF5C2B2B));
+                g.fillRect (banner);
+                g.setColour (juce::Colour (0xFFFFC4C4));
+                g.setFont (juce::FontOptions (13.0f));
+                g.drawFittedText ("Layout XML error: " + layout.getLastError(),
+                                  banner.reduced (12, 4),
+                                  juce::Justification::centredLeft,
+                                  2);
+            }
         }
 
-        void resized() override {}
+        void resized() override
+        {
+            layout.relayout();
+        }
 
         void parentHierarchyChanged() override
         {
@@ -116,12 +135,12 @@ namespace vj
             if (layoutFile.existsAsFile())
             {
                 lastLayoutModTime = layoutFile.getLastModificationTime();
-                logoFile = MediaResources::findMediaFileOnDisk ("logo.png");
+                mediaDir = MediaResources::findMediaDirectory();
+                lastMediaModTime = newestMediaModTime();
 
-                if (logoFile.existsAsFile())
-                    lastLogoModTime = logoFile.getLastModificationTime();
+                if (! layout.loadFromFile (layoutFile))
+                    setSize (800, 550);
 
-                layout.loadFromFile (layoutFile);
                 startTimerHz (2);
                 return;
             }
@@ -137,7 +156,10 @@ namespace vj
                 const juce::String xmlString = juce::String::createStringFromData (binaryXmlData, binaryXmlSize);
 
                 if (! layout.loadFromString (xmlString))
+                {
                     setSize (800, 550);
+                    repaint();
+                }
             }
             else
             {
@@ -178,9 +200,28 @@ namespace vj
         }
 
         #if JUCE_DEBUG
+        juce::Time newestMediaModTime() const
+        {
+            juce::Time newest;
+
+            if (! mediaDir.isDirectory())
+                return newest;
+
+            for (const auto& file : mediaDir.findChildFiles (juce::File::findFiles, false))
+            {
+                const auto modTime = file.getLastModificationTime();
+
+                if (modTime > newest)
+                    newest = modTime;
+            }
+
+            return newest;
+        }
+
         void timerCallback() override
         {
-            bool needsReload = false;
+            bool layoutChanged = false;
+            bool mediaChanged = false;
 
             if (layoutFile.existsAsFile())
             {
@@ -189,30 +230,31 @@ namespace vj
                 if (modTime > lastLayoutModTime)
                 {
                     lastLayoutModTime = modTime;
-                    needsReload = true;
+                    layoutChanged = true;
                 }
             }
 
-            if (logoFile.existsAsFile())
+            if (mediaDir.isDirectory())
             {
-                const auto modTime = logoFile.getLastModificationTime();
+                const auto modTime = newestMediaModTime();
 
-                if (modTime > lastLogoModTime)
+                if (modTime > lastMediaModTime)
                 {
-                    lastLogoModTime = modTime;
+                    lastMediaModTime = modTime;
+                    mediaChanged = true;
                     appIconApplied = false;
                     appIconAttempts = 0;
-                    needsReload = true;
                 }
             }
 
-            if (needsReload)
+            if (layoutChanged || mediaChanged)
             {
                 if (layoutFile.existsAsFile())
-                    layout.loadFromFile (layoutFile);
+                    layout.loadFromFile (layoutFile, false);
 
                 applyAppIcon();
                 layout.refreshWindowIcons();
+                layout.relayout();
                 repaint();
             }
         }
@@ -254,9 +296,9 @@ namespace vj
 
         #if JUCE_DEBUG
         juce::File layoutFile;
-        juce::File logoFile;
+        juce::File mediaDir;
         juce::Time lastLayoutModTime;
-        juce::Time lastLogoModTime;
+        juce::Time lastMediaModTime;
         #endif
 
         bool appIconApplied = false;

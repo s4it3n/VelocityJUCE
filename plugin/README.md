@@ -6,18 +6,22 @@ Your audio plugin — processor, UI layout, and custom XML components.
 src/main/
 ├── velocity.properties          ← plugin manifest (name, bundle id, formats)
 ├── cpp/
-│   ├── PluginProcessor.*        ← audio + editor entry
-│   └── components/              ← custom XML widgets (one .cpp per widget)
+│   ├── PluginProcessor.*        ← audio + editor entry (full JUCE)
+│   └── components/              ← custom XML widgets wrapping any JUCE Component
 └── res/
     ├── layout/
     │   └── layout.xml           ← UI layout
-    └── media/                   ← PNG, SVG, etc. (embedded as BinaryData)
+    └── media/                   ← PNG, SVG, etc. (disk in debug, BinaryData in release)
 src/test/cpp/                    ← unit tests
 ```
 
+XML is the default UI path. DSP and parameters stay in C++ (`PluginProcessor` / APVTS). Connect with `parameterId` on knobs/buttons, or `id` + `findComponentById()` for callbacks.
+
+If a control is not a built-in tag, wrap the JUCE widget in `cpp/components/` — see `LevelMeter.cpp`.
+
 ## Custom XML component (3 steps)
 
-1. Copy `cpp/components/StatusBadge.cpp` → `cpp/components/MyWidget.cpp`
+1. Copy `cpp/components/StatusBadge.cpp` or `cpp/components/LevelMeter.cpp`
 2. Rename the class and add one line at the bottom:
 
 ```cpp

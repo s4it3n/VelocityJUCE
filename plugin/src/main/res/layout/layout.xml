@@ -1,39 +1,36 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Window width="800" height="540" background="1e1f22" inspect="true">
-    <Theme background="1e1f22" cornerRadius="6" primary="3574f0" text="dfe1e5"/>
+    <Theme background="1e1f22" panel="2b2d30" border="393b40" cornerRadius="6" primary="3574f0" text="dfe1e5"/>
     <Layout>
-        <Panel layout="flex" flexDirection="row" justifyContent="spaceBetween" alignItems="center"
-               padding="8" gap="8" x="0" y="0" width="800" height="48" background="1e1f22" border="393b40">
-            <Image src="logo.png" width="32" height="32" flexGrow="0" id="appLogo" />
-            <Label text="VELOCITY STUDIO" fontSize="15" color="3574f0" flexGrow="1" align="left" />
-            <Label text="v1.0.0" fontSize="11" color="808896" flexGrow="0" align="left" />
-            <Button id="inspectButton" text="Toggle Inspector (Ctrl+I)" flexGrow="0" />
-        </Panel>
+        <Panel id="root" layout="flex" flexDirection="column" padding="12" gap="12"
+               x="0" y="0" width="800" height="540" background="1e1f22">
 
-        <Panel title="Project Explorer" x="15" y="62" width="220" height="460" background="2b2d30" border="393b40">
-            <Label text="FILTER MODE" fontSize="11" color="808896" x="15" y="45" width="140" height="18" align="left" />
-            <ComboBox parameterId="filterType" options="Lowpass, Highpass, Bandpass" x="15" y="68" width="190" height="32" />
+            <Panel id="header" layout="flex" flexDirection="row" justifyContent="spaceBetween"
+                   alignItems="center" padding="8" gap="8" height="48" background="2b2d30" border="393b40" flexGrow="0">
+                <Image src="logo.png" width="32" height="32" flexGrow="0" id="appLogo" />
+                <Label text="VELOCITY FILTER" fontSize="16" color="3574f0" flexGrow="1" align="left" />
+                <StatusBadge id="statusBadge" text="LIVE" color="57965c" width="72" height="24" flexGrow="0" />
+                <Button id="inspectButton" text="Inspector (Ctrl+I)" flexGrow="0" />
+            </Panel>
 
-            <Label text="GLOBAL PROCESSING" fontSize="11" color="808896" x="15" y="120" width="140" height="18" align="left" />
-            <Button parameterId="bypass" text="Bypass Effect" toggle="true" x="15" y="143" width="190" height="32" />
+            <Panel id="body" layout="flex" flexDirection="row" padding="0" gap="12" flexGrow="1" background="1e1f22">
+                <Panel title="Filter" layout="flex" flexDirection="column" padding="12" gap="10"
+                       width="220" background="2b2d30" border="393b40" flexGrow="0">
+                    <Label text="TYPE" fontSize="11" color="808896" height="18" align="left" />
+                    <ComboBox id="filterTypeBox" parameterId="filterType" options="Lowpass, Highpass, Bandpass" height="32" />
+                    <Label text="PROCESSING" fontSize="11" color="808896" height="18" align="left" />
+                    <Button parameterId="bypass" text="Bypass" toggle="true" height="32" />
+                    <Label text="XML binds parameterId to C++ APVTS. DSP stays in PluginProcessor."
+                           fontSize="12" color="808896" flexGrow="1" align="left" />
+                </Panel>
 
-            <Label text="FRAMEWORK INFO" fontSize="11" color="808896" x="15" y="340" width="140" height="18" align="left" />
-            <Label text="Build: CMake" fontSize="12" color="dfe1e5" x="15" y="362" width="190" height="20" align="left" />
-            <Label text="Engine: velocity" fontSize="12" color="dfe1e5" x="15" y="384" width="190" height="20" align="left" />
-            <Label text="Inspector: Melatonin" fontSize="12" color="3574f0" x="15" y="406" width="190" height="20" align="left" />
-        </Panel>
-
-        <Panel title="DSP Editor" x="250" y="62" width="535" height="460" background="2b2d30" border="393b40">
-            <Knob parameterId="gain" label="Gain" x="25" y="45" width="140" height="135" style="rotary" textBox="true" />
-            <Knob parameterId="cutoff" label="Cutoff" x="195" y="45" width="140" height="135" style="rotary" textBox="true" />
-            <Knob parameterId="resonance" label="Resonance" x="365" y="45" width="140" height="135" style="rotary" textBox="true" />
-
-            <Panel title="Build &amp; System Output" x="15" y="210" width="505" height="230" background="1e1f22" border="393b40">
-                <Label text="> Initializing Velocity Core Engine..." fontSize="12" color="57965c" x="15" y="40" width="470" height="22" align="left" />
-                <Label text="> Layout loaded from res/layout/layout.xml" fontSize="12" color="dfe1e5" x="15" y="65" width="470" height="22" align="left" />
-                <Label text="> Melatonin Inspector ready (Ctrl+I)" fontSize="12" color="dfe1e5" x="15" y="90" width="470" height="22" align="left" />
-                <Label text="> APVTS attachments active" fontSize="12" color="dfe1e5" x="15" y="115" width="470" height="22" align="left" />
-                <Label text="> Status: READY" fontSize="12" color="3574f0" x="15" y="140" width="470" height="22" align="left" />
+                <Panel title="Tone" layout="flex" flexDirection="row" justifyContent="spaceBetween"
+                       alignItems="center" padding="16" gap="12" background="2b2d30" border="393b40" flexGrow="1">
+                    <Knob parameterId="gain" label="Gain" width="140" height="150" style="rotary" textBox="true" flexGrow="1" />
+                    <Knob parameterId="cutoff" label="Cutoff" width="140" height="150" style="rotary" textBox="true" flexGrow="1" />
+                    <Knob parameterId="resonance" label="Resonance" width="140" height="150" style="rotary" textBox="true" flexGrow="1" />
+                    <LevelMeter id="outputMeter" parameterId="gain" width="28" height="150" flexGrow="0" />
+                </Panel>
             </Panel>
         </Panel>
     </Layout>

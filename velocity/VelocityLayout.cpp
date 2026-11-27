@@ -1,5 +1,6 @@
 #include "VelocityLayout.h"
 #include "MediaResources.h"
+#include <cmath>
 
 namespace vj
 {
@@ -15,30 +16,34 @@ namespace vj
         ensureBuiltinComponentsRegistered();
     }
 
-    VelocityLayout::~VelocityLayout() = default;
+    VelocityLayout::~VelocityLayout()
+    {
+        clearLayout();
+    }
 
     void VelocityLayout::clearLayout()
     {
+        inspector.reset();
+        attachmentPool.clear();
         parent.removeAllChildren();
         vjComponents.clear();
-        attachmentPool.clear();
-        inspector.reset();
     }
 
-    bool VelocityLayout::loadFromString (const juce::String& xmlString)
+    bool VelocityLayout::loadFromString (const juce::String& xmlString, bool applyWindowSize)
     {
-        return parseAndBuild (xmlString);
+        return parseAndBuild (xmlString, applyWindowSize);
     }
 
-    bool VelocityLayout::loadFromFile (const juce::File& layoutFile)
+    bool VelocityLayout::loadFromFile (const juce::File& layoutFile, bool applyWindowSize)
     {
         if (! layoutFile.existsAsFile())
         {
-            juce::Logger::writeToLog ("Velocity Error: Layout file not found: " + layoutFile.getFullPathName());
+            lastError = "Layout file not found: " + layoutFile.getFullPathName();
+            juce::Logger::writeToLog ("Velocity Error: " + lastError);
             return false;
         }
 
-        return parseAndBuild (layoutFile.loadFileAsString());
+        return parseAndBuild (layoutFile.loadFileAsString(), applyWindowSize);
     }
 
     void VelocityLayout::parseTheme (const juce::XmlElement& rootXml)
@@ -72,17 +77,18 @@ namespace vj
         }
     }
 
-    bool VelocityLayout::parseAndBuild (const juce::String& xmlString)
+    bool VelocityLayout::parseAndBuild (const juce::String& xmlString, bool applyWindowSize)
     {
         auto xml = juce::XmlDocument::parse (xmlString);
 
         if (xml == nullptr)
         {
-            juce::Logger::writeToLog ("Velocity Error: Failed to parse XML layout string. "
-                                       "Check for invalid characters (e.g. unescaped '&' in attributes).");
+            lastError = "Failed to parse XML. Check for invalid characters (e.g. unescaped '&' in attributes).";
+            juce::Logger::writeToLog ("Velocity Error: " + lastError);
             return false;
         }
 
+        lastError.clear();
         ensureBuiltinComponentsRegistered();
         clearLayout();
 
@@ -93,8 +99,14 @@ namespace vj
 
         parseTheme (*xml);
 
-        if (xml->hasAttribute ("width") && xml->hasAttribute ("height"))
-            parent.setSize (xml->getIntAttribute ("width"), xml->getIntAttribute ("height"));
+        if (xml->hasAttribute ("width"))
+            designWidth = juce::jmax (1, xml->getIntAttribute ("width"));
+
+        if (xml->hasAttribute ("height"))
+            designHeight = juce::jmax (1, xml->getIntAttribute ("height"));
+
+        if (applyWindowSize)
+            parent.setSize (designWidth, designHeight);
 
         if (xml->hasAttribute ("background"))
             backgroundColor = XmlHelpers::parseColour (xml->getStringAttribute ("background"), backgroundColor);
@@ -104,6 +116,7 @@ namespace vj
             containerElement = xml.get();
 
         buildFromContainer (*containerElement);
+        captureDesignBounds();
 
         if (xml->getBoolAttribute ("inspect", false) || xml->getStringAttribute ("inspect") == "true")
         {
@@ -112,12 +125,50 @@ namespace vj
             MediaResources::applyToWindowWithRetry (*inspector);
         }
 
-        parent.resized();
+        relayout();
 
         if (onLayoutReloaded)
             onLayoutReloaded();
 
         return true;
+    }
+
+    void VelocityLayout::captureDesignBounds()
+    {
+        designBounds.clear();
+
+        for (auto* vc : vjComponents)
+        {
+            if (auto* juceComp = vc->getJuceComponent())
+                designBounds.add (juceComp->getBounds());
+            else
+                designBounds.add ({});
+        }
+    }
+
+    void VelocityLayout::relayout()
+    {
+        if (designWidth <= 0 || designHeight <= 0)
+            return;
+
+        const float scaleX = (float) parent.getWidth() / (float) designWidth;
+        const float scaleY = (float) parent.getHeight() / (float) designHeight;
+
+        const int count = juce::jmin (vjComponents.size(), designBounds.size());
+
+        for (int i = 0; i < count; ++i)
+        {
+            auto* juceComp = vjComponents[i]->getJuceComponent();
+
+            if (juceComp == nullptr)
+                continue;
+
+            const auto design = designBounds[i];
+            juceComp->setBounds ((int) std::round ((double) design.getX() * (double) scaleX),
+                                 (int) std::round ((double) design.getY() * (double) scaleY),
+                                 juce::jmax (1, (int) std::round ((double) design.getWidth() * (double) scaleX)),
+                                 juce::jmax (1, (int) std::round ((double) design.getHeight() * (double) scaleY)));
+        }
     }
 
     void VelocityLayout::toggleInspector()

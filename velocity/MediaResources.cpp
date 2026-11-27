@@ -31,10 +31,9 @@ namespace vj
         }
 
         #if JUCE_DEBUG
-        juce::File findMediaFileOnDisk (const juce::String& filename)
+        juce::File findMediaDirectory()
         {
-            const juce::String basename = juce::File (filename).getFileName();
-            const juce::String relativePath = "plugin/src/main/res/media/" + basename;
+            const juce::String relativePath = "plugin/src/main/res/media";
 
             juce::Array<juce::File> candidates;
             candidates.add (juce::File::getCurrentWorkingDirectory().getChildFile (relativePath));
@@ -57,11 +56,23 @@ namespace vj
 
             for (auto& candidate : candidates)
             {
-                if (candidate.existsAsFile())
+                if (candidate.isDirectory())
                     return candidate;
             }
 
             return {};
+        }
+
+        juce::File findMediaFileOnDisk (const juce::String& filename)
+        {
+            const juce::String basename = juce::File (filename).getFileName();
+            const auto mediaDir = findMediaDirectory();
+
+            if (! mediaDir.isDirectory())
+                return {};
+
+            const auto file = mediaDir.getChildFile (basename);
+            return file.existsAsFile() ? file : juce::File{};
         }
 
         static std::unique_ptr<juce::Drawable> loadDrawableFromFile (const juce::File& file)

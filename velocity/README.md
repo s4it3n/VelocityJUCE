@@ -1,7 +1,7 @@
 # velocity
 
-The Velocity XML layout engine: parse `layout.xml`, build JUCE components, bind APVTS parameters, theme, and load media.
+XML layout engine: parse `layout.xml`, build JUCE components, bind APVTS, theme, load media, scale on resize, debug hot-reload.
 
-You normally **do not edit this** when building a plugin. Add custom components in `plugin/src/main/cpp/components/` instead.
+You normally **do not edit this** when building a plugin. For extra widgets, wrap JUCE in `plugin/src/main/cpp/components/` (`VELOCITY_COMPONENT`). DSP stays in `PluginProcessor`.
 
-See the root `README.md` for layout tags, debug hot-reload, and how assets are embedded.
+See the root `README.md`.
