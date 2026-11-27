@@ -23,6 +23,39 @@ private:
 
 REGISTER_VELOCITY_COMPONENT (CustomTestComponent, "CustomTestTag")
 
+class MiniLabel final : public vj::Widget<juce::Label>
+{
+protected:
+    void setup (const juce::XmlElement& element, vj::LayoutContext&) override
+    {
+        view.setText (element.getStringAttribute ("text"), juce::dontSendNotification);
+    }
+};
+
+REGISTER_VELOCITY_COMPONENT (MiniLabel, "MiniLabel")
+
+TEST_CASE ("vj::Widget fills bounds and id from XML", "[velocity]")
+{
+    juce::ScopedJuceInitialiser_GUI guiInit;
+
+    PluginProcessor plugin;
+    juce::Component dummyParent;
+    vj::VelocityLayout velocityLayout (dummyParent, plugin.apvts);
+
+    REQUIRE (velocityLayout.loadFromString (R"(
+        <Window width="200" height="80">
+            <Layout>
+                <MiniLabel id="mini" text="Hi" x="10" y="10" width="80" height="20" />
+            </Layout>
+        </Window>
+    )"));
+
+    auto* mini = velocityLayout.findComponentById ("mini");
+    REQUIRE (mini != nullptr);
+    REQUIRE (mini->getX() == 10);
+    REQUIRE (mini->getWidth() == 80);
+}
+
 TEST_CASE ("VelocityCore XML Parsing and Factory", "[velocity]")
 {
     juce::ScopedJuceInitialiser_GUI guiInit;

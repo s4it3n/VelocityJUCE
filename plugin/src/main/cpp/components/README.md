@@ -14,31 +14,18 @@ This is the JUCE escape hatch: wrap **any** `juce::Component` (Slider, OpenGL, y
 
 ## Minimal template
 
+Drop a `.cpp` in this folder. CMake and `VELOCITY_COMPONENT` register it. `vj::Widget<T>` fills in bounds, `id`, `parameterId`, and `addAndMakeVisible`.
+
 ```cpp
 #include <velocity/velocity.h>
 
-class MyWidget final : public vj::VelocityComponent
+class MyWidget final : public vj::Widget<juce::Slider>
 {
-public:
-    void parse (const juce::XmlElement* element,
-                vj::LayoutContext& context,
-                juce::Component& parent) override
+protected:
+    void setup (const juce::XmlElement&, vj::LayoutContext&) override
     {
-        juce::ignoreUnused (context);
-
-        if (! context.useFlexLayout)
-            view.setBounds (vj::XmlHelpers::parseBounds (element, { 0, 0, 100, 30 }));
-
-        if (element->hasAttribute ("id"))
-            view.setComponentID (element->getStringAttribute ("id"));
-
-        parent.addAndMakeVisible (view);
+        view.setSliderStyle (juce::Slider::LinearBar);
     }
-
-    juce::Component* getJuceComponent() override { return &view; }
-
-private:
-    juce::Component view;
 };
 
 VELOCITY_COMPONENT (MyWidget, "MyWidget")

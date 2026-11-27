@@ -15,7 +15,7 @@ src/main/
 src/test/cpp/                    ← unit tests
 ```
 
-XML is the default UI path. DSP and parameters stay in C++ (`PluginProcessor` / APVTS). Connect with `parameterId` on knobs/buttons, or `id` + `findComponentById()` for callbacks.
+XML is the default UI path. DSP lives in `PluginProcessor` (`vj::VelocityProcessor` + `prepare` / `processAudio`). Connect with `parameterId`, or `id` + `findComponentById()`. The processor is still full JUCE: override any `juce::AudioProcessor` method when the defaults are not enough. Framework goals: [`OBJECTIVES.md`](../OBJECTIVES.md).
 
 If a control is not a built-in tag, wrap the JUCE widget in `cpp/components/` — see `LevelMeter.cpp`.
 
