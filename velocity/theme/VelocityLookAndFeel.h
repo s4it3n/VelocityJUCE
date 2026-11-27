@@ -1,42 +1,82 @@
 #pragma once
 
+#include "../layout/VelocityComponent.h"
 #include <juce_gui_basics/juce_gui_basics.h>
 
-namespace vj {
+namespace vj
+{
 
-    class VelocityTheme : public juce::LookAndFeel_V4
+    struct ThemeConfig
+    {
+        juce::Colour background { 0xFF1E1F22 };
+        juce::Colour panel { 0xFF2B2D30 };
+        juce::Colour border { 0xFF393B40 };
+        juce::Colour primary { 0xFF3574F0 };
+        juce::Colour text { 0xFFDFE1E5 };
+        juce::Colour textMuted { 0xFF808896 };
+        juce::Colour knobTrack { 0xFF18191B };
+        float cornerRadius { 4.0f };
+    };
+
+    class VelocityLookAndFeel final : public juce::LookAndFeel_V4
     {
     public:
-        static inline const juce::Colour bgDark           { 0xFF1E1F22 };
-        static inline const juce::Colour bgPanel          { 0xFF2B2D30 };
-        static inline const juce::Colour bgHeader         { 0xFF1E1F22 };
-        static inline const juce::Colour borderDark       { 0xFF393B40 };
-        static inline const juce::Colour accentBlue       { 0xFF3574F0 };
-        static inline const juce::Colour accentBlueHover  { 0xFF4B85F6 };
-        static inline const juce::Colour textPrimary      { 0xFFDFE1E5 };
-        static inline const juce::Colour textMuted        { 0xFF808896 };
-        static inline const juce::Colour knobTrack        { 0xFF18191B };
-
-        VelocityTheme()
+        VelocityLookAndFeel()
         {
-            setColour (juce::ResizableWindow::backgroundColourId, bgDark);
-            setColour (juce::Label::textColourId, textPrimary);
-            setColour (juce::TextButton::textColourOffId, textPrimary);
-            setColour (juce::TextButton::textColourOnId, textPrimary);
-            setColour (juce::TextButton::buttonColourId, bgPanel);
-            setColour (juce::TextButton::buttonOnColourId, accentBlue);
-            setColour (juce::ComboBox::backgroundColourId, bgPanel);
-            setColour (juce::ComboBox::outlineColourId, borderDark);
-            setColour (juce::ComboBox::textColourId, textPrimary);
-            setColour (juce::ComboBox::arrowColourId, textMuted);
-            setColour (juce::PopupMenu::backgroundColourId, bgPanel);
-            setColour (juce::PopupMenu::headerTextColourId, accentBlue);
-            setColour (juce::PopupMenu::textColourId, textPrimary);
-            setColour (juce::PopupMenu::highlightedBackgroundColourId, accentBlue);
+            applyConfig (ThemeConfig{});
+        }
+
+        void applyConfig (const ThemeConfig& config)
+        {
+            themeConfig = config;
+
+            setColour (juce::ResizableWindow::backgroundColourId, themeConfig.background);
+            setColour (juce::Label::textColourId, themeConfig.text);
+            setColour (juce::TextButton::textColourOffId, themeConfig.text);
+            setColour (juce::TextButton::textColourOnId, themeConfig.text);
+            setColour (juce::TextButton::buttonColourId, themeConfig.panel);
+            setColour (juce::TextButton::buttonOnColourId, themeConfig.primary);
+            setColour (juce::ComboBox::backgroundColourId, themeConfig.panel);
+            setColour (juce::ComboBox::outlineColourId, themeConfig.border);
+            setColour (juce::ComboBox::textColourId, themeConfig.text);
+            setColour (juce::ComboBox::arrowColourId, themeConfig.textMuted);
+            setColour (juce::PopupMenu::backgroundColourId, themeConfig.panel);
+            setColour (juce::PopupMenu::headerTextColourId, themeConfig.primary);
+            setColour (juce::PopupMenu::textColourId, themeConfig.text);
+            setColour (juce::PopupMenu::highlightedBackgroundColourId, themeConfig.primary);
             setColour (juce::PopupMenu::highlightedTextColourId, juce::Colours::white);
         }
 
-        ~VelocityTheme() override = default;
+        bool parseThemeElement (const juce::XmlElement& themeElement)
+        {
+            if (! themeElement.hasTagName ("Theme"))
+                return false;
+
+            ThemeConfig config = themeConfig;
+
+            if (themeElement.hasAttribute ("background"))
+                config.background = XmlHelpers::parseColour (themeElement.getStringAttribute ("background"), config.background);
+
+            if (themeElement.hasAttribute ("primary"))
+                config.primary = XmlHelpers::parseColour (themeElement.getStringAttribute ("primary"), config.primary);
+
+            if (themeElement.hasAttribute ("text"))
+                config.text = XmlHelpers::parseColour (themeElement.getStringAttribute ("text"), config.text);
+
+            if (themeElement.hasAttribute ("panel"))
+                config.panel = XmlHelpers::parseColour (themeElement.getStringAttribute ("panel"), config.panel);
+
+            if (themeElement.hasAttribute ("border"))
+                config.border = XmlHelpers::parseColour (themeElement.getStringAttribute ("border"), config.border);
+
+            if (themeElement.hasAttribute ("cornerRadius"))
+                config.cornerRadius = (float) themeElement.getDoubleAttribute ("cornerRadius", config.cornerRadius);
+
+            applyConfig (config);
+            return true;
+        }
+
+        const ThemeConfig& getThemeConfig() const { return themeConfig; }
 
         void drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
                                float sliderPos, float rotaryStartAngle, float rotaryEndAngle,
@@ -54,27 +94,28 @@ namespace vj {
             backgroundArc.addCentredArc (centre.x, centre.y, arcRadius, arcRadius, 0.0f,
                                          rotaryStartAngle, rotaryEndAngle, true);
 
-            g.setColour (knobTrack);
+            g.setColour (themeConfig.knobTrack);
             g.strokePath (backgroundArc, juce::PathStrokeType (trackThickness, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
             auto angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
+
             if (slider.isEnabled())
             {
                 juce::Path valueArc;
                 valueArc.addCentredArc (centre.x, centre.y, arcRadius, arcRadius, 0.0f,
                                         rotaryStartAngle, angle, true);
 
-                g.setColour (accentBlue);
+                g.setColour (themeConfig.primary);
                 g.strokePath (valueArc, juce::PathStrokeType (trackThickness, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
             }
 
             auto dialRadius = arcRadius - 6.0f;
             juce::Rectangle<float> dialBounds (centre.x - dialRadius, centre.y - dialRadius, dialRadius * 2.0f, dialRadius * 2.0f);
 
-            g.setColour (bgPanel);
+            g.setColour (themeConfig.panel);
             g.fillEllipse (dialBounds);
 
-            g.setColour (borderDark);
+            g.setColour (themeConfig.border);
             g.drawEllipse (dialBounds, 1.2f);
 
             juce::Path pointer;
@@ -83,7 +124,7 @@ namespace vj {
             pointer.lineTo (centre.x + pointerLength * std::sin (angle),
                             centre.y - pointerLength * std::cos (angle));
 
-            g.setColour (slider.isEnabled() ? textPrimary : textMuted);
+            g.setColour (slider.isEnabled() ? themeConfig.text : themeConfig.textMuted);
             g.strokePath (pointer, juce::PathStrokeType (2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         }
 
@@ -93,21 +134,22 @@ namespace vj {
                                    bool shouldDrawButtonAsDown) override
         {
             auto bounds = button.getLocalBounds().toFloat();
-            auto cornerRadius = 4.0f;
+            auto cornerRadius = themeConfig.cornerRadius;
 
             juce::Colour fillColour = backgroundColour;
 
             if (button.getToggleState())
-                fillColour = accentBlue;
+                fillColour = themeConfig.primary;
             else if (shouldDrawButtonAsDown)
-                fillColour = accentBlue.darker (0.2f);
+                fillColour = themeConfig.primary.darker (0.2f);
             else if (shouldDrawButtonAsHighlighted)
-                fillColour = button.getToggleState() ? accentBlueHover : bgPanel.brighter (0.1f);
+                fillColour = button.getToggleState() ? themeConfig.primary.brighter (0.08f)
+                                                     : themeConfig.panel.brighter (0.1f);
 
             g.setColour (fillColour);
             g.fillRoundedRectangle (bounds, cornerRadius);
 
-            g.setColour (button.getToggleState() ? accentBlue : borderDark);
+            g.setColour (button.getToggleState() ? themeConfig.primary : themeConfig.border);
             g.drawRoundedRectangle (bounds.reduced (0.5f), cornerRadius, 1.0f);
         }
 
@@ -117,8 +159,8 @@ namespace vj {
         {
             juce::ignoreUnused (isButtonDown);
 
-            auto bounds = juce::Rectangle<float> (0, 0, (float) width, (float) height);
-            auto cornerRadius = 4.0f;
+            auto bounds = juce::Rectangle<float> (0.0f, 0.0f, (float) width, (float) height);
+            auto cornerRadius = themeConfig.cornerRadius;
 
             g.setColour (box.findColour (juce::ComboBox::backgroundColourId));
             g.fillRoundedRectangle (bounds, cornerRadius);
@@ -137,6 +179,9 @@ namespace vj {
             g.setColour (box.findColour (juce::ComboBox::arrowColourId));
             g.strokePath (arrow, juce::PathStrokeType (1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         }
+
+    private:
+        ThemeConfig themeConfig;
     };
 
 }

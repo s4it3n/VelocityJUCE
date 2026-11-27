@@ -17,23 +17,37 @@ juce_add_plugin("${PROJECT_NAME}"
     PLUGIN_MANUFACTURER_CODE ${VELOCITY_manufacturerCode}
     PLUGIN_CODE ${VELOCITY_pluginCode}
     FORMATS "${FORMATS}"
-    PRODUCT_NAME "${PRODUCT_NAME}")
+    PRODUCT_NAME "${PRODUCT_NAME}"
+    ICON_BIG "${CMAKE_SOURCE_DIR}/plugin/src/main/res/media/logo.png"
+    ICON_SMALL "${CMAKE_SOURCE_DIR}/plugin/src/main/res/media/logo.png")
 
-# --- velocity framework ---
 set(_VELOCITY "${CMAKE_SOURCE_DIR}/velocity")
 set(_PLUGIN_CPP "${CMAKE_SOURCE_DIR}/plugin/src/main/cpp")
 
-add_library(SharedCode INTERFACE
+# --- velocity framework (OBJECT library) ---
+add_library(velocity_framework OBJECT
     "${_VELOCITY}/velocity.cpp"
+    "${_VELOCITY}/VelocityLayout.cpp"
+    "${_VELOCITY}/MediaResources.cpp")
+
+target_include_directories(velocity_framework PUBLIC "${CMAKE_SOURCE_DIR}")
+target_compile_features(velocity_framework PUBLIC cxx_std_20)
+
+add_library(SharedCode INTERFACE
     "${_VELOCITY}/velocity.h"
+    "${_VELOCITY}/VelocityLayout.h"
+    "${_VELOCITY}/AttachmentPool.h"
+    "${_VELOCITY}/LayoutContext.h"
+    "${_VELOCITY}/MediaResources.h"
     "${_VELOCITY}/ComponentFactory.h"
     "${_VELOCITY}/RegisterComponent.h"
     "${_VELOCITY}/VelocityEditor.h"
-    "${_VELOCITY}/VelocityLayout.h"
-    "${_VELOCITY}/theme/VelocityTheme.h"
+    "${_VELOCITY}/theme/VelocityLookAndFeel.h"
     "${_VELOCITY}/layout/VelocityComponent.h"
+    "${_VELOCITY}/layout/FlexLayout.h"
     "${_VELOCITY}/layout/PanelComponent.h"
     "${_VELOCITY}/layout/LabelComponent.h"
+    "${_VELOCITY}/layout/ImageComponent.h"
     "${_VELOCITY}/layout/ButtonComponent.h"
     "${_VELOCITY}/layout/KnobComponent.h"
     "${_VELOCITY}/layout/ComboBoxComponent.h")
@@ -52,6 +66,7 @@ file(GLOB_RECURSE SourceFiles CONFIGURE_DEPENDS
 target_sources(SharedCode INTERFACE ${SourceFiles})
 
 include(Assets)
+include(Icon)
 include(XcodePrettify)
 
 target_compile_definitions(SharedCode
@@ -76,8 +91,11 @@ target_link_libraries(SharedCode
     juce::juce_recommended_lto_flags
     juce::juce_recommended_warning_flags)
 
-target_link_libraries("${PROJECT_NAME}" PRIVATE SharedCode)
-target_sources("${PROJECT_NAME}" PRIVATE "${_VELOCITY}/velocity.cpp")
+target_link_libraries("${PROJECT_NAME}" PRIVATE SharedCode velocity_framework)
+
+target_compile_definitions(velocity_framework PRIVATE $<TARGET_PROPERTY:${PROJECT_NAME},COMPILE_DEFINITIONS>)
+target_include_directories(velocity_framework PRIVATE $<TARGET_PROPERTY:${PROJECT_NAME},INCLUDE_DIRECTORIES>)
+target_compile_options(velocity_framework PRIVATE $<TARGET_PROPERTY:${PROJECT_NAME},COMPILE_OPTIONS>)
 
 include(PamplejuceIPP)
 include(Tests)

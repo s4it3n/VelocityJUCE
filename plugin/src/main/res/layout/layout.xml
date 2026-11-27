@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Window width="800" height="540" background="1e1f22" inspect="true">
+    <Theme background="1e1f22" cornerRadius="6" primary="3574f0" text="dfe1e5"/>
     <Layout>
-        <Panel x="0" y="0" width="800" height="48" background="1e1f22" border="393b40">
-            <Label text="VELOCITY STUDIO" fontSize="15" color="3574f0" x="18" y="10" width="160" height="28" align="left" />
-            <Label text="v1.0.0" fontSize="11" color="808896" x="160" y="12" width="60" height="28" align="left" />
-            <Button id="inspectButton" text="Toggle Inspector (Ctrl+I)" x="590" y="8" width="190" height="30" />
+        <Panel layout="flex" flexDirection="row" justifyContent="spaceBetween" alignItems="center"
+               padding="8" gap="8" x="0" y="0" width="800" height="48" background="1e1f22" border="393b40">
+            <Image src="logo.png" width="32" height="32" flexGrow="0" id="appLogo" />
+            <Label text="VELOCITY STUDIO" fontSize="15" color="3574f0" flexGrow="1" align="left" />
+            <Label text="v1.0.0" fontSize="11" color="808896" flexGrow="0" align="left" />
+            <Button id="inspectButton" text="Toggle Inspector (Ctrl+I)" flexGrow="0" />
         </Panel>
 
         <Panel title="Project Explorer" x="15" y="62" width="220" height="460" background="2b2d30" border="393b40">

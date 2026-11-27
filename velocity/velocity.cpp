@@ -9,9 +9,13 @@ namespace vj
         factory.registerComponent<PanelComponent> ("Panel");
         factory.registerComponent<PanelComponent> ("Box");
         factory.registerComponent<PanelComponent> ("Group");
+        factory.registerComponent<PanelComponent> ("FlexPanel");
 
         factory.registerComponent<LabelComponent> ("Label");
         factory.registerComponent<LabelComponent> ("Text");
+
+        factory.registerComponent<ImageComponent> ("Image");
+        factory.registerComponent<ImageComponent> ("Logo");
 
         factory.registerComponent<ButtonComponent> ("Button");
         factory.registerComponent<ButtonComponent> ("ToggleButton");

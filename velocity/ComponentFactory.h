@@ -64,4 +64,15 @@ namespace vj {
 #define VELOCITY_CONCAT(a, b) VELOCITY_CONCAT_IMPL(a, b)
 
 #define REGISTER_VELOCITY_COMPONENT(ClassType, TagName) \
-    static inline const vj::ComponentRegistrar<ClassType> VELOCITY_CONCAT(vj_reg_, __LINE__)(TagName);
+    namespace vj::detail \
+    { \
+        struct VELOCITY_CONCAT(VelocityRegistrar_, __LINE__) \
+        { \
+            VELOCITY_CONCAT(VelocityRegistrar_, __LINE__)() \
+            { \
+                vj::ComponentFactory::getInstance().registerComponent<ClassType> (TagName); \
+            } \
+        }; \
+        [[maybe_unused]] static volatile int VELOCITY_CONCAT(vj_reg_anchor_, __LINE__) = \
+            (static_cast<void>(VELOCITY_CONCAT(VelocityRegistrar_, __LINE__)()), 0); \
+    }

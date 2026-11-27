@@ -1,31 +1,32 @@
 #pragma once
 
 #include "VelocityComponent.h"
+#include "../LayoutContext.h"
+#include "../theme/VelocityLookAndFeel.h"
 
-namespace vj {
+namespace vj
+{
 
-    class LabelComponent : public VelocityComponent
+    class LabelComponent final : public VelocityComponent
     {
     public:
         LabelComponent() = default;
         ~LabelComponent() override = default;
 
         void parse (const juce::XmlElement* element,
-                    juce::AudioProcessorValueTreeState& vts,
+                    LayoutContext& context,
                     juce::Component& parent) override
         {
-            juce::ignoreUnused (vts);
-
-            auto bounds = XmlHelpers::parseBounds (element, { 0, 0, 120, 24 });
-            label.setBounds (bounds);
+            if (! context.useFlexLayout)
+                label.setBounds (XmlHelpers::parseBounds (element, { 0, 0, 120, 24 }));
 
             if (element->hasAttribute ("text"))
                 label.setText (element->getStringAttribute ("text"), juce::dontSendNotification);
 
-            float fontSize = (float) element->getDoubleAttribute ("fontSize", 14.0);
+            const float fontSize = (float) element->getDoubleAttribute ("fontSize", 14.0);
             label.setFont (juce::FontOptions (fontSize));
 
-            juce::String alignStr = element->getStringAttribute ("align", "center").toLowerCase();
+            const juce::String alignStr = element->getStringAttribute ("align", "center").toLowerCase();
             if (alignStr == "left")
                 label.setJustificationType (juce::Justification::left);
             else if (alignStr == "right")
@@ -33,11 +34,14 @@ namespace vj {
             else
                 label.setJustificationType (juce::Justification::centred);
 
+            juce::Colour textColour = context.lookAndFeel != nullptr
+                ? context.lookAndFeel->getThemeConfig().text
+                : ThemeConfig{}.text;
+
             if (element->hasAttribute ("color"))
-            {
-                auto color = XmlHelpers::parseColour (element->getStringAttribute ("color"));
-                label.setColour (juce::Label::textColourId, color);
-            }
+                textColour = XmlHelpers::parseColour (element->getStringAttribute ("color"), textColour);
+
+            label.setColour (juce::Label::textColourId, textColour);
 
             if (element->hasAttribute ("id"))
                 label.setComponentID (element->getStringAttribute ("id"));

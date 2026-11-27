@@ -2,50 +2,48 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "VelocityLayout.h"
-#include "theme/VelocityTheme.h"
+#include "MediaResources.h"
+#include "theme/VelocityLookAndFeel.h"
 
-namespace vj {
+namespace vj
+{
 
-    class VelocityEditor : public juce::AudioProcessorEditor
+    class VelocityEditor final : public juce::AudioProcessorEditor
+    #if JUCE_DEBUG
+                                 , private juce::Timer
+    #endif
     {
     public:
         VelocityEditor (juce::AudioProcessor& processor,
-                        juce::AudioProcessorValueTreeState& vts,
+                        juce::AudioProcessorValueTreeState& apvts,
                         const char* xmlData,
                         int xmlSize)
-            : juce::AudioProcessorEditor (&processor), layout (*this, vts)
+            : juce::AudioProcessorEditor (&processor),
+              layout (*this, apvts, &lookAndFeel),
+              binaryXmlData (xmlData),
+              binaryXmlSize (xmlSize)
         {
             initEditor();
-
-            if (xmlData != nullptr && xmlSize > 0)
-            {
-                juce::String xmlString = juce::String::createStringFromData (xmlData, xmlSize);
-                if (!layout.loadFromString (xmlString))
-                {
-                    setSize (800, 550);
-                }
-            }
-            else
-            {
-                setSize (800, 550);
-            }
+            loadInitialLayout();
         }
 
         VelocityEditor (juce::AudioProcessor& processor,
-                        juce::AudioProcessorValueTreeState& vts,
+                        juce::AudioProcessorValueTreeState& apvts,
                         const juce::String& xmlString)
-            : juce::AudioProcessorEditor (&processor), layout (*this, vts)
+            : juce::AudioProcessorEditor (&processor),
+              layout (*this, apvts, &lookAndFeel)
         {
             initEditor();
 
-            if (!layout.loadFromString (xmlString))
-            {
+            if (! layout.loadFromString (xmlString))
                 setSize (800, 550);
-            }
         }
 
         ~VelocityEditor() override
         {
+            #if JUCE_DEBUG
+            stopTimer();
+            #endif
             setLookAndFeel (nullptr);
         }
 
@@ -57,8 +55,25 @@ namespace vj {
             g.fillAll (layout.getBackgroundColor());
         }
 
-        void resized() override
+        void resized() override {}
+
+        void parentHierarchyChanged() override
         {
+            juce::AudioProcessorEditor::parentHierarchyChanged();
+
+            if (findParentComponentOfClass<juce::DocumentWindow>() != nullptr)
+            {
+                appIconApplied = false;
+                appIconAttempts = 0;
+            }
+
+            applyAppIcon();
+        }
+
+        void visibilityChanged() override
+        {
+            juce::AudioProcessorEditor::visibilityChanged();
+            applyAppIcon();
         }
 
         bool keyPressed (const juce::KeyPress& key) override
@@ -68,20 +83,186 @@ namespace vj {
                 layout.toggleInspector();
                 return true;
             }
+
             return juce::AudioProcessorEditor::keyPressed (key);
         }
+
+        std::function<void()> onLayoutReloaded;
 
     private:
         void initEditor()
         {
-            setLookAndFeel (&theme);
+            setLookAndFeel (&lookAndFeel);
             setResizable (true, true);
             setResizeLimits (400, 300, 1920, 1080);
             setWantsKeyboardFocus (true);
+
+            layout.onLayoutReloaded = [this]()
+            {
+                repaint();
+
+                if (onLayoutReloaded)
+                    onLayoutReloaded();
+            };
+
+            applyAppIcon();
         }
 
-        vj::VelocityTheme theme;
-        vj::VelocityLayout layout;
+        void loadInitialLayout()
+        {
+            #if JUCE_DEBUG
+            layoutFile = findLayoutFile();
+
+            if (layoutFile.existsAsFile())
+            {
+                lastLayoutModTime = layoutFile.getLastModificationTime();
+                logoFile = MediaResources::findMediaFileOnDisk ("logo.png");
+
+                if (logoFile.existsAsFile())
+                    lastLogoModTime = logoFile.getLastModificationTime();
+
+                layout.loadFromFile (layoutFile);
+                startTimerHz (2);
+                return;
+            }
+            #endif
+
+            loadFromBinaryData();
+        }
+
+        void loadFromBinaryData()
+        {
+            if (binaryXmlData != nullptr && binaryXmlSize > 0)
+            {
+                const juce::String xmlString = juce::String::createStringFromData (binaryXmlData, binaryXmlSize);
+
+                if (! layout.loadFromString (xmlString))
+                    setSize (800, 550);
+            }
+            else
+            {
+                setSize (800, 550);
+            }
+        }
+
+        static juce::File findLayoutFile()
+        {
+            const juce::String relativePath = "plugin/src/main/res/layout/layout.xml";
+
+            juce::Array<juce::File> candidates;
+            candidates.add (juce::File::getCurrentWorkingDirectory().getChildFile (relativePath));
+
+            if (auto exeDir = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory();
+                exeDir.exists())
+            {
+                auto dir = exeDir;
+
+                for (int depth = 0; depth < 8; ++depth)
+                {
+                    candidates.add (dir.getChildFile (relativePath));
+
+                    if (dir.getChildFile ("CMakeLists.txt").existsAsFile())
+                        break;
+
+                    dir = dir.getParentDirectory();
+                }
+            }
+
+            for (auto& candidate : candidates)
+            {
+                if (candidate.existsAsFile())
+                    return candidate;
+            }
+
+            return candidates.getFirst();
+        }
+
+        #if JUCE_DEBUG
+        void timerCallback() override
+        {
+            bool needsReload = false;
+
+            if (layoutFile.existsAsFile())
+            {
+                const auto modTime = layoutFile.getLastModificationTime();
+
+                if (modTime > lastLayoutModTime)
+                {
+                    lastLayoutModTime = modTime;
+                    needsReload = true;
+                }
+            }
+
+            if (logoFile.existsAsFile())
+            {
+                const auto modTime = logoFile.getLastModificationTime();
+
+                if (modTime > lastLogoModTime)
+                {
+                    lastLogoModTime = modTime;
+                    appIconApplied = false;
+                    appIconAttempts = 0;
+                    needsReload = true;
+                }
+            }
+
+            if (needsReload)
+            {
+                if (layoutFile.existsAsFile())
+                    layout.loadFromFile (layoutFile);
+
+                applyAppIcon();
+                layout.refreshWindowIcons();
+                repaint();
+            }
+        }
+        #endif
+
+        void applyAppIcon()
+        {
+            if (appIconApplied || appIconAttempts >= maxAppIconAttempts)
+                return;
+
+            ++appIconAttempts;
+
+            if (auto* window = findParentComponentOfClass<juce::DocumentWindow>())
+            {
+                MediaResources::applyToWindowWithRetry (*window);
+                appIconApplied = true;
+                return;
+            }
+
+            scheduleAppIconRetry();
+        }
+
+        void scheduleAppIconRetry()
+        {
+            juce::Component::SafePointer<VelocityEditor> safeThis (this);
+
+            juce::Timer::callAfterDelay (100, [safeThis]()
+            {
+                if (safeThis != nullptr)
+                    safeThis->applyAppIcon();
+            });
+        }
+
+        VelocityLookAndFeel lookAndFeel;
+        VelocityLayout layout;
+
+        const char* binaryXmlData = nullptr;
+        int binaryXmlSize = 0;
+
+        #if JUCE_DEBUG
+        juce::File layoutFile;
+        juce::File logoFile;
+        juce::Time lastLayoutModTime;
+        juce::Time lastLogoModTime;
+        #endif
+
+        bool appIconApplied = false;
+        int appIconAttempts = 0;
+        static constexpr int maxAppIconAttempts = 50;
+
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VelocityEditor)
     };
 

@@ -1,20 +1,23 @@
 #pragma once
 
 #include "VelocityComponent.h"
+#include "../LayoutContext.h"
 
-namespace vj {
+namespace vj
+{
 
-    class KnobComponent : public VelocityComponent
+    class KnobComponent final : public VelocityComponent
     {
     public:
         KnobComponent() = default;
         ~KnobComponent() override = default;
 
         void parse (const juce::XmlElement* element,
-                    juce::AudioProcessorValueTreeState& vts,
+                    LayoutContext& context,
                     juce::Component& parent) override
         {
-            auto bounds = XmlHelpers::parseBounds (element, { 0, 0, 80, 80 });
+            if (! context.useFlexLayout)
+                container.setBounds (XmlHelpers::parseBounds (element, { 0, 0, 80, 80 }));
 
             juce::String styleStr = element->getStringAttribute ("style", "rotary").toLowerCase();
             if (styleStr == "linear_h" || styleStr == "linearhorizontal")
@@ -24,47 +27,69 @@ namespace vj {
             else
                 slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
 
-            bool showTextBox = element->getBoolAttribute ("textBox", false);
+            const bool showTextBox = element->getBoolAttribute ("textBox", false);
             if (showTextBox)
                 slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 60, 20);
             else
                 slider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
 
-            if (element->hasAttribute ("label"))
+            container.slider = &slider;
+            container.hasLabel = element->hasAttribute ("label");
+
+            if (container.hasLabel)
             {
-                juce::String labelText = element->getStringAttribute ("label");
-                label.setText (labelText, juce::dontSendNotification);
+                label.setText (element->getStringAttribute ("label"), juce::dontSendNotification);
                 label.setJustificationType (juce::Justification::centred);
-
-                int labelHeight = 20;
-                label.setBounds (bounds.getX(), bounds.getY(), bounds.getWidth(), labelHeight);
-                slider.setBounds (bounds.getX(), bounds.getY() + labelHeight, bounds.getWidth(), juce::jmax (10, bounds.getHeight() - labelHeight));
-
-                parent.addAndMakeVisible (label);
-            }
-            else
-            {
-                slider.setBounds (bounds);
+                container.label = &label;
+                container.addAndMakeVisible (label);
             }
 
             if (element->hasAttribute ("parameterId"))
-            {
-                attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
-                    vts, element->getStringAttribute ("parameterId"), slider);
-            }
+                context.attachments.attachSlider (context.apvts, element->getStringAttribute ("parameterId"), slider);
 
             if (element->hasAttribute ("id"))
                 slider.setComponentID (element->getStringAttribute ("id"));
 
-            parent.addAndMakeVisible (slider);
+            container.addAndMakeVisible (slider);
+            container.layoutChildren();
+            parent.addAndMakeVisible (container);
         }
 
-        juce::Component* getJuceComponent() override { return &slider; }
+        juce::Component* getJuceComponent() override { return &container; }
 
     private:
+        class KnobContainer final : public juce::Component
+        {
+        public:
+            juce::Slider* slider = nullptr;
+            juce::Label* label = nullptr;
+            bool hasLabel = false;
+
+            void resized() override { layoutChildren(); }
+
+            void layoutChildren()
+            {
+                if (slider == nullptr)
+                    return;
+
+                auto bounds = getLocalBounds();
+
+                if (hasLabel && label != nullptr)
+                {
+                    constexpr int labelHeight = 20;
+                    label->setBounds (0, 0, bounds.getWidth(), labelHeight);
+                    slider->setBounds (0, labelHeight, bounds.getWidth(), juce::jmax (10, bounds.getHeight() - labelHeight));
+                }
+                else
+                {
+                    slider->setBounds (bounds);
+                }
+            }
+        };
+
+        KnobContainer container;
         juce::Slider slider;
         juce::Label label;
-        std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
     };
 
 }

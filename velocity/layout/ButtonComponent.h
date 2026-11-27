@@ -1,21 +1,23 @@
 #pragma once
 
 #include "VelocityComponent.h"
+#include "../LayoutContext.h"
 
-namespace vj {
+namespace vj
+{
 
-    class ButtonComponent : public VelocityComponent
+    class ButtonComponent final : public VelocityComponent
     {
     public:
         ButtonComponent() = default;
         ~ButtonComponent() override = default;
 
         void parse (const juce::XmlElement* element,
-                    juce::AudioProcessorValueTreeState& vts,
+                    LayoutContext& context,
                     juce::Component& parent) override
         {
-            auto bounds = XmlHelpers::parseBounds (element, { 0, 0, 100, 30 });
-            button.setBounds (bounds);
+            if (! context.useFlexLayout)
+                button.setBounds (XmlHelpers::parseBounds (element, { 0, 0, 100, 30 }));
 
             if (element->hasAttribute ("text"))
                 button.setButtonText (element->getStringAttribute ("text"));
@@ -23,14 +25,10 @@ namespace vj {
             if (element->hasAttribute ("id"))
                 button.setComponentID (element->getStringAttribute ("id"));
 
-            bool isToggle = element->getBoolAttribute ("toggle", false);
-            button.setClickingTogglesState (isToggle);
+            button.setClickingTogglesState (element->getBoolAttribute ("toggle", false));
 
             if (element->hasAttribute ("parameterId"))
-            {
-                attachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
-                    vts, element->getStringAttribute ("parameterId"), button);
-            }
+                context.attachments.attachButton (context.apvts, element->getStringAttribute ("parameterId"), button);
 
             parent.addAndMakeVisible (button);
         }
@@ -39,7 +37,6 @@ namespace vj {
 
     private:
         juce::TextButton button;
-        std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> attachment;
     };
 
 }
