@@ -50,6 +50,52 @@ TEST_CASE ("VelocityCore XML Parsing and Factory", "[velocity]")
     REQUIRE (dummyParent.getWidth() == 500);
     REQUIRE (dummyParent.getHeight() == 300);
     REQUIRE (velocityLayout.findComponentById ("testBtn") != nullptr);
+    REQUIRE (velocityLayout.getLastError().isEmpty());
+}
+
+TEST_CASE ("Theme element applies LookAndFeel colours", "[velocity]")
+{
+    juce::ScopedJuceInitialiser_GUI guiInit;
+
+    PluginProcessor plugin;
+    juce::Component dummyParent;
+    vj::VelocityLookAndFeel lookAndFeel;
+    vj::VelocityLayout velocityLayout (dummyParent, plugin.apvts, &lookAndFeel);
+
+    juce::String xmlTest = R"(
+        <Window width="200" height="100" background="112233">
+            <Theme primary="aabbcc" text="ddeeff" panel="010203" cornerRadius="9"/>
+            <Layout>
+                <Label text="Hi" x="0" y="0" width="80" height="20" />
+            </Layout>
+        </Window>
+    )";
+
+    REQUIRE (velocityLayout.loadFromString (xmlTest));
+    REQUIRE (lookAndFeel.getThemeConfig().primary == juce::Colour::fromString ("ffaabbcc"));
+    REQUIRE (lookAndFeel.getThemeConfig().text == juce::Colour::fromString ("ffddeeff"));
+    REQUIRE (lookAndFeel.getThemeConfig().panel == juce::Colour::fromString ("ff010203"));
+    REQUIRE (lookAndFeel.getThemeConfig().cornerRadius == 9.0f);
+}
+
+TEST_CASE ("Image src parses and is findable by id", "[velocity]")
+{
+    juce::ScopedJuceInitialiser_GUI guiInit;
+
+    PluginProcessor plugin;
+    juce::Component dummyParent;
+    vj::VelocityLayout velocityLayout (dummyParent, plugin.apvts);
+
+    juce::String xmlTest = R"(
+        <Window width="200" height="100">
+            <Layout>
+                <Image id="logo" src="logo.png" x="8" y="8" width="32" height="32" />
+            </Layout>
+        </Window>
+    )";
+
+    REQUIRE (velocityLayout.loadFromString (xmlTest));
+    REQUIRE (velocityLayout.findComponentById ("logo") != nullptr);
 }
 
 TEST_CASE ("FlexPanel layout parses and builds", "[velocity]")
@@ -93,6 +139,57 @@ TEST_CASE ("Missing parameterId logs warning without crashing", "[velocity]")
     )";
 
     REQUIRE (velocityLayout.loadFromString (xmlTest));
+    REQUIRE (velocityLayout.getLastError().isEmpty());
+}
+
+TEST_CASE ("Invalid XML reports an error and keeps previous layout", "[velocity]")
+{
+    juce::ScopedJuceInitialiser_GUI guiInit;
+
+    PluginProcessor plugin;
+    juce::Component dummyParent;
+    vj::VelocityLayout velocityLayout (dummyParent, plugin.apvts);
+
+    REQUIRE (velocityLayout.loadFromString (R"(
+        <Window width="200" height="100">
+            <Layout>
+                <Button id="keepMe" text="Ok" x="0" y="0" width="80" height="24" />
+            </Layout>
+        </Window>
+    )"));
+    REQUIRE (velocityLayout.findComponentById ("keepMe") != nullptr);
+
+    REQUIRE_FALSE (velocityLayout.loadFromString ("<Window><Layout><Button unterminated"));
+    REQUIRE (velocityLayout.getLastError().isNotEmpty());
+    REQUIRE (velocityLayout.findComponentById ("keepMe") != nullptr);
+}
+
+TEST_CASE ("relayout scales top-level bounds with parent size", "[velocity]")
+{
+    juce::ScopedJuceInitialiser_GUI guiInit;
+
+    PluginProcessor plugin;
+    juce::Component dummyParent;
+    vj::VelocityLayout velocityLayout (dummyParent, plugin.apvts);
+
+    REQUIRE (velocityLayout.loadFromString (R"(
+        <Window width="400" height="200">
+            <Layout>
+                <Panel id="box" x="0" y="0" width="400" height="200" />
+            </Layout>
+        </Window>
+    )"));
+
+    REQUIRE (velocityLayout.getDesignWidth() == 400);
+    REQUIRE (velocityLayout.getDesignHeight() == 200);
+
+    dummyParent.setSize (800, 400);
+    velocityLayout.relayout();
+
+    auto* box = velocityLayout.findComponentById ("box");
+    REQUIRE (box != nullptr);
+    REQUIRE (box->getWidth() == 800);
+    REQUIRE (box->getHeight() == 400);
 }
 
 TEST_CASE ("Production layout XML parses from BinaryData", "[velocity]")
@@ -110,4 +207,6 @@ TEST_CASE ("Production layout XML parses from BinaryData", "[velocity]")
     REQUIRE (dummyParent.getWidth() == 800);
     REQUIRE (dummyParent.getHeight() == 540);
     REQUIRE (velocityLayout.findComponentById ("inspectButton") != nullptr);
+    REQUIRE (velocityLayout.findComponentById ("outputMeter") != nullptr);
+    REQUIRE (velocityLayout.findComponentById ("statusBadge") != nullptr);
 }

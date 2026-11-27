@@ -9,6 +9,8 @@ namespace vj
     struct FlexChildProperties
     {
         float flexGrow = 0.0f;
+        int width = 0;
+        int height = 0;
     };
 
     struct FlexContainerProperties
@@ -72,6 +74,8 @@ namespace vj
         {
             FlexChildProperties props;
             props.flexGrow = (float) element.getDoubleAttribute ("flexGrow", 0.0);
+            props.width = element.getIntAttribute ("width", 0);
+            props.height = element.getIntAttribute ("height", 0);
             return props;
         }
 
@@ -99,7 +103,20 @@ namespace vj
                     continue;
 
                 juce::FlexItem item (*comp);
-                item.flexGrow = childProps.getReference (i).flexGrow;
+                const auto& child = childProps.getReference (i);
+                item.flexGrow = child.flexGrow;
+
+                if (child.width > 0)
+                {
+                    item.width = (float) child.width;
+                    item.minWidth = (float) child.width;
+                }
+
+                if (child.height > 0)
+                {
+                    item.height = (float) child.height;
+                    item.minHeight = (float) child.height;
+                }
 
                 if (props.gap > 0)
                 {

@@ -13,6 +13,9 @@ namespace vj
         #if JUCE_DEBUG
         /** Resolve plugin/src/main/res/media/<filename> on disk for debug hot-reload. */
         juce::File findMediaFileOnDisk (const juce::String& filename);
+
+        /** Resolve plugin/src/main/res/media/ for watching all assets. */
+        juce::File findMediaDirectory();
         #endif
 
         /** Rasterize a drawable to an image (e.g. for window icons). */
