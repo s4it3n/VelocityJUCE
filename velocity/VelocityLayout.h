@@ -2,7 +2,9 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <juce_audio_processors/juce_audio_processors.h>
+#if JUCE_DEBUG
 #include <melatonin_inspector/melatonin_inspector.h>
+#endif
 
 #include "AttachmentPool.h"
 #include "ComponentFactory.h"
@@ -18,7 +20,7 @@ namespace vj
     {
     public:
         VelocityLayout (juce::Component& parentComponent,
-                        juce::AudioProcessorValueTreeState& apvts,
+                        juce::AudioProcessorValueTreeState& apvtsIn,
                         VelocityLookAndFeel* lookAndFeel = nullptr);
 
         ~VelocityLayout();
@@ -27,9 +29,11 @@ namespace vj
         bool loadFromFile (const juce::File& layoutFile, bool applyWindowSize = true);
 
         void toggleInspector();
+        #if JUCE_DEBUG
         /** Edit-layout mode: Melatonin overlay drag/resize on, parameter widgets ignore clicks. */
         void setLayoutEditingEnabled (bool enabled);
         void suppressInspectorOverlay();
+        #endif
         void refreshWindowIcons();
         void relayout();
 
@@ -45,10 +49,12 @@ namespace vj
 
     private:
         bool parseAndBuild (const juce::String& xmlString, bool applyWindowSize);
+        #if JUCE_DEBUG
         void openInspector (bool overlayEnabled);
         void setMelatoninDraggingEnabled (bool enabled);
         void setParameterWidgetsInteractive (bool interactive);
         bool hideMelatoninOverlay();
+        #endif
         void captureDesignBounds();
         void clearLayout();
         void parseTheme (const juce::XmlElement& rootXml);
@@ -58,7 +64,6 @@ namespace vj
                                                             const juce::String& componentId);
 
         juce::Component& parent;
-        juce::AudioProcessorValueTreeState& apvts;
         VelocityLookAndFeel* lookAndFeel = nullptr;
 
         AttachmentPool attachmentPool;
@@ -67,11 +72,13 @@ namespace vj
         juce::Colour backgroundColor { juce::Colour (0xFF131314) };
         juce::OwnedArray<VelocityComponent> vjComponents;
         juce::Array<juce::Rectangle<int>> designBounds;
-        std::unique_ptr<melatonin::Inspector> inspector;
         juce::String lastError;
         int designWidth = 800;
         int designHeight = 540;
+        #if JUCE_DEBUG
+        std::unique_ptr<melatonin::Inspector> inspector;
         bool layoutEditingEnabled = false;
+        #endif
     };
 
 }

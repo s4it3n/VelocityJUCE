@@ -66,11 +66,16 @@ include(SharedCodeDefaults)
 file(GLOB_RECURSE SourceFiles CONFIGURE_DEPENDS
     "${_PLUGIN_CPP}/*.cpp"
     "${_PLUGIN_CPP}/*.h")
+
+include(RegisterPluginComponents)
+
 target_sources(SharedCode INTERFACE ${SourceFiles})
 
 include(Assets)
 include(Icon)
 include(XcodePrettify)
+
+target_sources(SharedCode INTERFACE "${VELOCITY_PLUGIN_COMPONENTS_CPP}")
 
 target_compile_definitions(SharedCode
     INTERFACE

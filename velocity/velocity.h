@@ -3,7 +3,7 @@ BEGIN_JUCE_MODULE_DECLARATION
 
   ID:               velocity
   vendor:           SÀITĒN
-  version:          1.0.0
+  version:          0.1.0
   name:             VelocityJUCE Core Engine
   description:      Declarative XML UI layout engine for JUCE.
   dependencies:     juce_gui_basics, juce_gui_extra, juce_audio_processors

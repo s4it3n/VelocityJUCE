@@ -7,13 +7,13 @@ namespace vj
 {
 
     VelocityLayout::VelocityLayout (juce::Component& parentComponent,
-                                    juce::AudioProcessorValueTreeState& apvts,
+                                    juce::AudioProcessorValueTreeState& apvtsIn,
                                     VelocityLookAndFeel* lookAndFeelIn)
         : parent (parentComponent),
-          apvts (apvts),
           lookAndFeel (lookAndFeelIn),
-          context { apvts, attachmentPool, lookAndFeel }
+          context { apvtsIn, attachmentPool, lookAndFeel }
     {
+        registerPluginComponents();
         ensureBuiltinComponentsRegistered();
     }
 
@@ -24,7 +24,9 @@ namespace vj
 
     void VelocityLayout::clearLayout()
     {
+        #if JUCE_DEBUG
         inspector.reset();
+        #endif
         attachmentPool.clear();
 
         for (auto* vc : vjComponents)
@@ -125,8 +127,10 @@ namespace vj
         buildFromContainer (*containerElement);
         captureDesignBounds();
 
+        #if JUCE_DEBUG
         if (xml->getBoolAttribute ("inspect", false) || xml->getStringAttribute ("inspect") == "true")
             openInspector (layoutEditingEnabled);
+        #endif
 
         relayout();
 
@@ -174,19 +178,22 @@ namespace vj
         }
     }
 
+    void VelocityLayout::toggleInspector()
+    {
+        #if JUCE_DEBUG
+        if (inspector != nullptr)
+            inspector.reset();
+        else
+            openInspector (layoutEditingEnabled);
+        #endif
+    }
+
+    #if JUCE_DEBUG
     void VelocityLayout::openInspector (bool overlayEnabled)
     {
         inspector = std::make_unique<melatonin::Inspector> (parent, overlayEnabled);
         inspector->onClose = [this]() { inspector.reset(); };
         MediaResources::applyToWindowWithRetry (*inspector);
-    }
-
-    void VelocityLayout::toggleInspector()
-    {
-        if (inspector != nullptr)
-            inspector.reset();
-        else
-            openInspector (layoutEditingEnabled);
     }
 
     bool VelocityLayout::hideMelatoninOverlay()
@@ -267,11 +274,14 @@ namespace vj
 
         hideMelatoninOverlay();
     }
+    #endif
 
     void VelocityLayout::refreshWindowIcons()
     {
+        #if JUCE_DEBUG
         if (inspector != nullptr)
             MediaResources::applyToWindowWithRetry (*inspector);
+        #endif
     }
 
     juce::Array<juce::Component*> VelocityLayout::getComponents() const

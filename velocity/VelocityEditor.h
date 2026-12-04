@@ -16,11 +16,11 @@ namespace vj
     #endif
     {
     public:
-        VelocityEditor (juce::AudioProcessor& processor,
+        VelocityEditor (juce::AudioProcessor& processorIn,
                         juce::AudioProcessorValueTreeState& apvts,
                         const char* xmlData,
                         int xmlSize)
-            : juce::AudioProcessorEditor (&processor),
+            : juce::AudioProcessorEditor (&processorIn),
               layout (*this, apvts, &lookAndFeel),
               binaryXmlData (xmlData),
               binaryXmlSize (xmlSize)
@@ -29,10 +29,10 @@ namespace vj
             loadInitialLayout();
         }
 
-        VelocityEditor (juce::AudioProcessor& processor,
+        VelocityEditor (juce::AudioProcessor& processorIn,
                         juce::AudioProcessorValueTreeState& apvts,
                         const juce::String& xmlString)
-            : juce::AudioProcessorEditor (&processor),
+            : juce::AudioProcessorEditor (&processorIn),
               layout (*this, apvts, &lookAndFeel)
         {
             initEditor();
@@ -124,11 +124,13 @@ namespace vj
 
         bool keyPressed (const juce::KeyPress& key) override
         {
+            #if JUCE_DEBUG
             if (key.getModifiers().isCommandDown() && (key.getKeyCode() == 'I' || key.getKeyCode() == 'i'))
             {
                 layout.toggleInspector();
                 return true;
             }
+            #endif
 
             return juce::AudioProcessorEditor::keyPressed (key);
         }
@@ -208,6 +210,7 @@ namespace vj
             }
         }
 
+        #if JUCE_DEBUG
         static juce::File findLayoutFile()
         {
             const juce::String relativePath = "plugin/src/main/res/layout/layout.xml";
@@ -240,7 +243,6 @@ namespace vj
             return candidates.getFirst();
         }
 
-        #if JUCE_DEBUG
         juce::Time newestMediaModTime() const
         {
             juce::Time newest;

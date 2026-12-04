@@ -1,8 +1,8 @@
 # Build outputs
 build/
-cmake-build-debug/
-cmake-build-release/
+cmake-build-*/
 Builds/
+compile_commands.json
 
 # Pamplejuce + JUCE (auto-downloaded on first cmake configure)
 .pamplejuce/
@@ -16,6 +16,7 @@ tests/
 # IDE
 .idea/
 .vs/
+.vscode/
 *.user
 
 # OS
