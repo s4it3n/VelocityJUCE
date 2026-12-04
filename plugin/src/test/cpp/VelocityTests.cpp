@@ -237,8 +237,8 @@ TEST_CASE ("Production layout XML parses from BinaryData", "[velocity]")
                                                                    BinaryData::layout_xmlSize);
 
     REQUIRE (velocityLayout.loadFromString (xml));
-    REQUIRE (dummyParent.getWidth() == 800);
-    REQUIRE (dummyParent.getHeight() == 540);
+    REQUIRE (dummyParent.getWidth() == 960);
+    REQUIRE (dummyParent.getHeight() == 600);
     REQUIRE (velocityLayout.findComponentById ("inspectButton") != nullptr);
     REQUIRE (velocityLayout.findComponentById ("outputMeter") != nullptr);
     REQUIRE (velocityLayout.findComponentById ("statusBadge") != nullptr);
