@@ -1,13 +1,12 @@
 #pragma once
 #include <PluginProcessor.h>
+#include <memory>
 
 [[maybe_unused]] static void runWithinPluginEditor (const std::function<void (PluginProcessor& plugin)>& testCode)
 {
     PluginProcessor plugin;
-    const auto editor = plugin.createEditorIfNeeded();
+    const auto editor = std::unique_ptr<juce::AudioProcessorEditor> (plugin.createEditor());
 
     testCode (plugin);
-
-    plugin.editorBeingDeleted (editor);
-    delete editor;
+    juce::ignoreUnused (editor);
 }

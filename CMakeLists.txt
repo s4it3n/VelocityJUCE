@@ -7,13 +7,16 @@ list(APPEND CMAKE_MODULE_PATH
     "${PAMPLEJUCE_ROOT}/cmake")
 
 include(ReadPluginManifest)
-include(PamplejuceVersion)
+include(VelocityVersion)
 include(CPM)
 include(PamplejuceMacOS)
 include(JUCEDefaults)
 
 set(CMAKE_POLICY_DEFAULT_CMP0141        NEW      CACHE STRING "" FORCE)
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT Embedded CACHE STRING "" FORCE)
+
+# compile_commands.json for clangd (JUCE + Velocity headers).
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 project(${PROJECT_NAME} VERSION ${CURRENT_VERSION})
 

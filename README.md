@@ -121,6 +121,6 @@ The plugin window stays resizable. Release/shipping builds have no overlay. Wind
 
 ## What's on GitHub
 
-Committed: `plugin/`, `velocity/`, `cmake/`, `CMakeLists.txt`, `VERSION`, `README.md`, `OBJECTIVES.md`, `.github/workflows/`
+Committed: `plugin/`, `velocity/`, `cmake/`, `CMakeLists.txt`, `VERSION.txt`, `README.md`, `OBJECTIVES.md`, `.github/workflows/`
 
 Not committed: `.pamplejuce/`, build dirs, IDE folders

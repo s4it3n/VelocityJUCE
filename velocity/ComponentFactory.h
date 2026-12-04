@@ -63,16 +63,20 @@ namespace vj {
 #define VELOCITY_CONCAT_IMPL(a, b) a##b
 #define VELOCITY_CONCAT(a, b) VELOCITY_CONCAT_IMPL(a, b)
 
+/* The static registrar runs in every linked translation unit, including tests.
+   juce_add_plugin still archives plugin sources and drops objects nothing
+   references, so each VELOCITY_COMPONENT also emits vjKeepComponent_<Class>.
+   The generated registry calls those, which keeps each component source in the plugin. */
 #define REGISTER_VELOCITY_COMPONENT(ClassType, TagName) \
-    namespace vj::detail \
+    static const vj::ComponentRegistrar<ClassType> VELOCITY_CONCAT(vjRegistrar_, ClassType) { TagName }; \
+    extern "C" void VELOCITY_CONCAT(vjKeepComponent_, ClassType)(); \
+    extern "C" void VELOCITY_CONCAT(vjKeepComponent_, ClassType)() \
     { \
-        struct VELOCITY_CONCAT(VelocityRegistrar_, __LINE__) \
-        { \
-            VELOCITY_CONCAT(VelocityRegistrar_, __LINE__)() \
-            { \
-                vj::ComponentFactory::getInstance().registerComponent<ClassType> (TagName); \
-            } \
-        }; \
-        [[maybe_unused]] static volatile int VELOCITY_CONCAT(vj_reg_anchor_, __LINE__) = \
-            (static_cast<void>(VELOCITY_CONCAT(VelocityRegistrar_, __LINE__)()), 0); \
+        vj::ComponentFactory::getInstance().registerComponent<ClassType> (TagName); \
     }
+
+namespace vj
+{
+    /** Registers every VELOCITY_COMPONENT in plugin/src/main/cpp/components. */
+    void registerPluginComponents();
+}

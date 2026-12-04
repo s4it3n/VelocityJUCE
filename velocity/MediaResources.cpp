@@ -6,6 +6,12 @@ namespace vj
 
     namespace MediaResources
     {
+        static juce::String fileNameOnly (juce::String path)
+        {
+            path = path.replaceCharacter ('\\', '/');
+            return path.fromLastOccurrenceOf ("/", false, false);
+        }
+
         static juce::String toResourceSymbol (juce::String relativePath)
         {
             return relativePath.replaceCharacter ('/', '_')
@@ -22,7 +28,7 @@ namespace vj
 
             symbols.add (toResourceSymbol (filename));
 
-            const juce::String basename = juce::File (filename).getFileName();
+            const juce::String basename = fileNameOnly (filename);
             symbols.add (toResourceSymbol ("media/" + basename));
             symbols.add (toResourceSymbol (basename));
 
@@ -65,7 +71,7 @@ namespace vj
 
         juce::File findMediaFileOnDisk (const juce::String& filename)
         {
-            const juce::String basename = juce::File (filename).getFileName();
+            const juce::String basename = fileNameOnly (filename);
             const auto mediaDir = findMediaDirectory();
 
             if (! mediaDir.isDirectory())
@@ -87,10 +93,7 @@ namespace vj
             const juce::String asText = file.loadFileAsString();
 
             if (asText.trimStart().startsWithChar ('<'))
-            {
-                if (auto xml = juce::parseXML (asText))
-                    return juce::Drawable::createFromSVG (*xml);
-            }
+                return juce::Drawable::createFromSVGString (asText);
 
             return nullptr;
         }
@@ -136,10 +139,7 @@ namespace vj
                 const juce::String asText = juce::String::createStringFromData (data, size);
 
                 if (asText.trimStart().startsWithChar ('<'))
-                {
-                    if (auto xml = juce::parseXML (asText))
-                        return juce::Drawable::createFromSVG (*xml);
-                }
+                    return juce::Drawable::createFromSVGString (asText);
 
                 if (auto image = juce::ImageFileFormat::loadFrom (data, (size_t) size); image.isValid())
                 {
