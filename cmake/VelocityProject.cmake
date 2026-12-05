@@ -101,6 +101,10 @@ target_link_libraries(SharedCode
 
 target_link_libraries("${PROJECT_NAME}" PRIVATE SharedCode velocity_framework)
 
+# Assets owns BinaryData.h. Linking it here puts that header on the framework
+# include path and generates it before MediaResources.cpp compiles. Copying the
+# plugin target's include list does not, so a clean build fails.
+target_link_libraries(velocity_framework PRIVATE Assets)
 target_compile_definitions(velocity_framework PRIVATE $<TARGET_PROPERTY:${PROJECT_NAME},COMPILE_DEFINITIONS>)
 target_include_directories(velocity_framework PRIVATE $<TARGET_PROPERTY:${PROJECT_NAME},INCLUDE_DIRECTORIES>)
 target_compile_options(velocity_framework PRIVATE $<TARGET_PROPERTY:${PROJECT_NAME},COMPILE_OPTIONS>)
