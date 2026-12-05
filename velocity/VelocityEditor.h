@@ -5,7 +5,6 @@
 #include "VelocityLayout.h"
 #include "MediaResources.h"
 #include "theme/VelocityLookAndFeel.h"
-#include "DebugLayoutChrome.h"
 
 namespace vj
 {
@@ -48,10 +47,6 @@ namespace vj
         {
             #if JUCE_DEBUG
             stopTimer();
-            debugToggle.setVisible (false);
-
-            if (debugToggle.isOnDesktop())
-                debugToggle.removeFromDesktop();
             #endif
             setLookAndFeel (nullptr);
         }
@@ -80,19 +75,6 @@ namespace vj
         void resized() override
         {
             layout.relayout();
-
-            #if JUCE_DEBUG
-            pinDebugUi();
-            #endif
-        }
-
-        void moved() override
-        {
-            juce::AudioProcessorEditor::moved();
-
-            #if JUCE_DEBUG
-            pinDebugUi();
-            #endif
         }
 
         void parentHierarchyChanged() override
@@ -106,20 +88,12 @@ namespace vj
             }
 
             applyAppIcon();
-
-            #if JUCE_DEBUG
-            pinDebugUi();
-            #endif
         }
 
         void visibilityChanged() override
         {
             juce::AudioProcessorEditor::visibilityChanged();
             applyAppIcon();
-
-            #if JUCE_DEBUG
-            pinDebugUi();
-            #endif
         }
 
         bool keyPressed (const juce::KeyPress& key) override
@@ -147,10 +121,6 @@ namespace vj
 
             layout.onLayoutReloaded = [this]()
             {
-                #if JUCE_DEBUG
-                layout.setLayoutEditingEnabled (debugToggle.isEditEnabled());
-                pinDebugUi();
-                #endif
                 repaint();
 
                 if (onLayoutReloaded)
@@ -158,15 +128,6 @@ namespace vj
             };
 
             applyAppIcon();
-
-            #if JUCE_DEBUG
-            debugToggle.onEditModeChanged = [this]
-            {
-                layout.setLayoutEditingEnabled (debugToggle.isEditEnabled());
-                pinDebugUi();
-            };
-            pinDebugUi();
-            #endif
         }
 
         void loadInitialLayout()
@@ -183,7 +144,6 @@ namespace vj
                 if (! layout.loadFromFile (layoutFile))
                     setSize (800, 550);
 
-                pinDebugUi();
                 startTimerHz (2);
                 return;
             }
@@ -290,8 +250,6 @@ namespace vj
                 }
             }
 
-            pinDebugUi();
-
             if (layoutChanged || mediaChanged)
             {
                 if (layoutFile.existsAsFile())
@@ -300,34 +258,8 @@ namespace vj
                 applyAppIcon();
                 layout.refreshWindowIcons();
                 layout.relayout();
-                pinDebugUi();
                 repaint();
             }
-        }
-
-        void pinDebugUi()
-        {
-            if (! debugToggle.isEditEnabled())
-                layout.suppressInspectorOverlay();
-
-            if (! isShowing())
-            {
-                debugToggle.setVisible (false);
-                return;
-            }
-
-            if (! debugToggle.isOnDesktop())
-                debugToggle.addToDesktop (juce::ComponentPeer::windowIsTemporary
-                                          | juce::ComponentPeer::windowIgnoresKeyPresses);
-
-            debugToggle.setAlwaysOnTop (true);
-            debugToggle.setVisible (true);
-            debugToggle.setSize (DebugLayoutToggle::kWidth, DebugLayoutToggle::kHeight);
-
-            const auto pos = localPointToGlobal (
-                juce::Point<int> (getWidth() - DebugLayoutToggle::kWidth - DebugLayoutToggle::kMargin,
-                                  DebugLayoutToggle::kMargin));
-            debugToggle.setTopLeftPosition (pos);
         }
         #endif
 
@@ -370,7 +302,6 @@ namespace vj
         juce::File mediaDir;
         juce::Time lastLayoutModTime;
         juce::Time lastMediaModTime;
-        DebugLayoutToggle debugToggle;
         #endif
 
         bool appIconApplied = false;

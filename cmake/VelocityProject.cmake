@@ -45,7 +45,6 @@ add_library(SharedCode INTERFACE
     "${_VELOCITY}/RegisterComponent.h"
     "${_VELOCITY}/VelocityEditor.h"
     "${_VELOCITY}/VelocityProcessor.h"
-    "${_VELOCITY}/DebugLayoutChrome.h"
     "${_VELOCITY}/theme/VelocityLookAndFeel.h"
     "${_VELOCITY}/layout/VelocityComponent.h"
     "${_VELOCITY}/layout/VelocityWidget.h"

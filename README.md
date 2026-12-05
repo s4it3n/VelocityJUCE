@@ -10,7 +10,7 @@ Version **0.1.0-beta**. Charter: [`OBJECTIVES.md`](OBJECTIVES.md).
 - **Same speed as JUCE.** No extra audio graph or copies. `prepare` / `processAudio` is your DSP.
 - **Lower learning curve.** `plugin/src/main/res/layout`, `media`, `cpp`, `velocity.properties`. Boilerplate lives in `velocity/` (`vj::VelocityProcessor`, editor, XML factory).
 - **XML is the default UI path; C++ is the logic path.** Bind with `parameterId`. Wrap any JUCE widget with `vj::Widget<T>` when a tag does not exist yet.
-- **Easy to monitor.** Debug: **Edit layout** switch, save `layout.xml` or `res/media/` to live-reload, XML error banner, **Ctrl+I** Inspector. Debug chrome is compiled out of Release.
+- **Easy to monitor.** Debug: save `layout.xml` or `res/media/` to live-reload, XML error banner, header **Inspector** button, **Ctrl+I**. Debug chrome is compiled out of Release.
 
 ## What gets installed from outside
 
@@ -62,7 +62,7 @@ layout.xml  ──►  VelocityLayout  ──►  JUCE components
 Root:
 
 ```xml
-<Window width="800" height="540" background="1e1f22" inspect="true">
+<Window width="800" height="540" background="1e1f22">
     <Theme background="1e1f22" panel="2b2d30" border="393b40" primary="3574f0" text="dfe1e5" cornerRadius="6"/>
     <Layout>
         ...
@@ -104,20 +104,13 @@ ctest --test-dir cmake-build-debug --output-on-failure
 
 Reload CMake after changing `velocity.properties`. Mark `.pamplejuce` and the build dir **Excluded** in CLion.
 
-## Debug: Edit layout (not in shipping builds)
-
-Debug builds show a floating **Edit layout** switch (gold outline, on/off thumb) over the top-right of the plugin. It is a separate overlay, not a layout widget, and cannot be moved or stretched. It is compiled out of Release.
-
-- **Off (default):** use the plugin normally (knobs, buttons, menus). Melatonin selection/resize handles are hidden.
-- **On:** parameter tweaking is blocked; Melatonin overlay move/resize handles are shown.
-
-The plugin window stays resizable. Release/shipping builds have no overlay. Window resize still reflows the shipped UI.
-
 ## Inspector
 
-- `inspect="true"` on `<Window>` (sample debug UI)
+Debug hot-reload watches `layout.xml` and `res/media/`. Release builds do not. The header **Inspector** button in `layout.xml` opens Melatonin Inspector. It is re-wired on `onLayoutReloaded`.
+
+- `inspect="true"` on `<Window>` (optional; the sample leaves it off)
 - **Ctrl+I** / **Cmd+I**
-- Extra buttons: `findComponentById()` in `PluginProcessor.cpp` (re-wired on `onLayoutReloaded`)
+- `id="inspectButton"` via `findComponentById()` in `PluginProcessor.cpp`
 
 ## What's on GitHub
 
