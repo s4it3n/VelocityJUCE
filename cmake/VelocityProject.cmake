@@ -19,7 +19,9 @@ juce_add_plugin("${PROJECT_NAME}"
     FORMATS "${FORMATS}"
     PRODUCT_NAME "${PRODUCT_NAME}"
     ICON_BIG "${CMAKE_SOURCE_DIR}/plugin/src/main/res/media/logo.png"
-    ICON_SMALL "${CMAKE_SOURCE_DIR}/plugin/src/main/res/media/logo.png")
+    ICON_SMALL "${CMAKE_SOURCE_DIR}/plugin/src/main/res/media/logo.png"
+    NEEDS_CURL FALSE
+    NEEDS_WEB_BROWSER FALSE)
 
 set(_VELOCITY "${CMAKE_SOURCE_DIR}/velocity")
 set(_PLUGIN_CPP "${CMAKE_SOURCE_DIR}/plugin/src/main/cpp")

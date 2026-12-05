@@ -25,5 +25,10 @@ if (UNIX AND NOT APPLE AND "$ENV{CI}" STREQUAL "true")
             libxi-dev
             libglu1-mesa-dev
             mesa-common-dev
+            libgl1-mesa-dev
+            libegl-dev
+            libcurl4-openssl-dev
+            libgtk-3-dev
+            libwebkit2gtk-4.1-dev
         COMMAND_ERROR_IS_FATAL ANY)
 endif()
