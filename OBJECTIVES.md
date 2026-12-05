@@ -10,7 +10,7 @@ VelocityJUCE is a **plugin framework built on JUCE**, not a fork and not a repla
 
 3. **Modern framework shape.** Separate engine (`velocity/`) from product (`plugin/`). Declarative UI (`layout.xml`), convention for resources (`res/layout`, `res/media`), boilerplate in the framework, plugin code for *your* parameters, DSP, and widgets.
 
-4. **Intuitive by default.** Android-style resources, `parameterId` bindings, flex layout, a Debug **Edit layout** switch, XML/media hot-reload. Shipping builds compile the debug chrome out.
+4. **Intuitive by default.** Android-style resources, `parameterId` bindings, flex layout, a header Inspector button, XML/media hot-reload. Shipping builds compile the debug chrome out.
 
 5. **You edit the plugin, not the engine.** Framework defaults live in `velocity/` (`VelocityProcessor`, layout factory, editor). Plugin authors subclass and override; they do not have to rewrite JUCE ceremony.
 

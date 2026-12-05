@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<Window width="960" height="600" background="1e1f22" inspect="true">
+<Window width="960" height="600" background="1e1f22">
   <Theme background="1e1f22" panel="2b2d30" border="393b40" cornerRadius="6"
          primary="3574f0" text="dfe1e5"/>
   <Layout>

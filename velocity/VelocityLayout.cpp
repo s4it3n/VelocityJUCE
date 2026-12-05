@@ -129,7 +129,7 @@ namespace vj
 
         #if JUCE_DEBUG
         if (xml->getBoolAttribute ("inspect", false) || xml->getStringAttribute ("inspect") == "true")
-            openInspector (layoutEditingEnabled);
+            openInspector();
         #endif
 
         relayout();
@@ -184,95 +184,16 @@ namespace vj
         if (inspector != nullptr)
             inspector.reset();
         else
-            openInspector (layoutEditingEnabled);
+            openInspector();
         #endif
     }
 
     #if JUCE_DEBUG
-    void VelocityLayout::openInspector (bool overlayEnabled)
+    void VelocityLayout::openInspector()
     {
-        inspector = std::make_unique<melatonin::Inspector> (parent, overlayEnabled);
+        inspector = std::make_unique<melatonin::Inspector> (parent, true);
         inspector->onClose = [this]() { inspector.reset(); };
         MediaResources::applyToWindowWithRetry (*inspector);
-    }
-
-    bool VelocityLayout::hideMelatoninOverlay()
-    {
-        bool hidVisible = false;
-
-        for (int i = 0; i < parent.getNumChildComponents(); ++i)
-        {
-            auto* child = parent.getChildComponent (i);
-
-            if (child == nullptr || child->getName() != "Melatonin Overlay")
-                continue;
-
-            hidVisible = hidVisible || child->isVisible();
-            child->setVisible (false);
-            child->setInterceptsMouseClicks (false, false);
-        }
-
-        return hidVisible;
-    }
-
-    void VelocityLayout::suppressInspectorOverlay()
-    {
-        const bool overlayWasVisible = hideMelatoninOverlay();
-
-        if (overlayWasVisible && inspector != nullptr)
-            inspector->toggle (false);
-    }
-
-    void VelocityLayout::setMelatoninDraggingEnabled (bool enabled)
-    {
-        juce::SharedResourcePointer<melatonin::InspectorSettings> settings;
-
-        if (settings->props == nullptr)
-            return;
-
-        settings->props->setValue ("enableDragging", enabled);
-        settings->saveIfNeeded();
-    }
-
-    void VelocityLayout::setParameterWidgetsInteractive (bool interactive)
-    {
-        std::function<void (juce::Component&)> walk = [&] (juce::Component& component)
-        {
-            if (component.getName() == "Melatonin Overlay")
-                return;
-
-            if (dynamic_cast<juce::Slider*> (&component) != nullptr
-                || dynamic_cast<juce::Button*> (&component) != nullptr
-                || dynamic_cast<juce::ComboBox*> (&component) != nullptr)
-            {
-                component.setInterceptsMouseClicks (interactive, interactive);
-            }
-
-            for (int i = 0; i < component.getNumChildComponents(); ++i)
-                if (auto* child = component.getChildComponent (i))
-                    walk (*child);
-        };
-
-        walk (parent);
-    }
-
-    void VelocityLayout::setLayoutEditingEnabled (bool enabled)
-    {
-        layoutEditingEnabled = enabled;
-        setMelatoninDraggingEnabled (enabled);
-        setParameterWidgetsInteractive (! enabled);
-
-        if (enabled)
-        {
-            inspector.reset();
-            openInspector (true);
-            return;
-        }
-
-        if (inspector != nullptr)
-            inspector->toggle (false);
-
-        hideMelatoninOverlay();
     }
     #endif
 
