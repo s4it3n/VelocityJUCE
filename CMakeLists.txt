@@ -20,5 +20,4 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 project(${PROJECT_NAME} VERSION ${CURRENT_VERSION})
 
-include(LinuxCIDeps)
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/VelocityProject.cmake")
