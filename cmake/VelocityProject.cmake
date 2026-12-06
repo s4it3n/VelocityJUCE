@@ -32,6 +32,13 @@ add_library(velocity_framework OBJECT
     "${_VELOCITY}/VelocityLayout.cpp"
     "${_VELOCITY}/MediaResources.cpp")
 
+# juce_add_plugin compiles the shared-code static library with PIC so it can be
+# linked into the VST3 module. These objects are archived into that library, but
+# an OBJECT library does not inherit the plugin target's POSITION_INDEPENDENT_CODE.
+# Without -fPIC, Linux rejects relocations in VelocityLayout.cpp.o (the
+# melatonin::InspectorLookAndFeel vtable) when linking VelocityJUCE.so.
+set_target_properties(velocity_framework PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
+
 target_include_directories(velocity_framework PUBLIC "${CMAKE_SOURCE_DIR}")
 target_compile_features(velocity_framework PUBLIC cxx_std_20)
 
