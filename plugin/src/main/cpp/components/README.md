@@ -10,7 +10,7 @@ This is the JUCE escape hatch: wrap **any** `juce::Component` (Slider, OpenGL, y
 2. Change the class name and `VELOCITY_COMPONENT` tag at the bottom
 3. Add your tag to `../../res/layout/layout.xml`
 
-`LevelMeter.cpp` wraps a raw `juce::Slider` (linear bar) and binds `parameterId` — same pattern as a built-in, but you own the JUCE widget.
+`LevelMeter` is a peak bar: instant attack, ~120 dB/s release, 60 Hz UI. `PluginProcessor` accumulates block peaks; the meter `exchange`s them each tick so steady tones stay flat without a long hold. `setPeakSource` wires it again after hot-reload. `FilterCurve` paints the filter response from the cutoff, resonance, and type atomics. `StatusBadge` is the small labeled chip.
 
 ## Minimal template
 
@@ -40,4 +40,4 @@ Wire clicks in `PluginProcessor::createEditor()` with `findComponentById()` and 
 - `parameterId` — APVTS attachment (use `context.attachments.attachSlider/Button/ComboBox`)
 - `flexGrow` — when parent is `layout="flex"` / `<FlexPanel>`
 
-Built-in tags: `Panel`, `FlexPanel`, `Label`, `Button`, `Knob`, `ComboBox`, `Image`.
+Built-in tags (engine): `Panel`, `FlexPanel`, `Label`, `Button`, `ToggleButton`, `Switch`, `Knob`, `ComboBox`, `Image`. Prefer adding general controls to `velocity/layout/` instead of this folder.

@@ -11,7 +11,7 @@ public:
     LevelMeterView();
     ~LevelMeterView() override;
 
-    void setPeakSource (const std::atomic<float>* peakIn);
+    void setPeakSource (std::atomic<float>* peakIn);
     void setCaption (const juce::String& captionIn);
 
     void paint (juce::Graphics& g) override;
@@ -19,9 +19,13 @@ public:
 private:
     void timerCallback() override;
 
-    const std::atomic<float>* peak = nullptr;
+    std::atomic<float>* peak = nullptr;
     juce::String caption { "OUT" };
     float display = 0.0f;
+
+    static constexpr int refreshHz = 60;
+    /** Fall rate when signal drops (0 dBFS → −60 dB in ~0.5 s). */
+    static constexpr float releaseDbPerSecond = 120.0f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LevelMeterView)
 };

@@ -4,7 +4,7 @@ Your audio plugin — processor, UI layout, and custom XML components.
 
 ```
 src/main/
-├── velocity.properties          ← plugin manifest (name, bundle id, formats)
+├── velocity.properties          ← manifest: name, formats, pluginType (effect/instrument), MIDI, categories
 ├── cpp/
 │   ├── PluginProcessor.*        ← audio + editor entry (full JUCE)
 │   └── components/              ← custom XML widgets wrapping any JUCE Component
@@ -15,9 +15,9 @@ src/main/
 src/test/cpp/                    ← unit tests
 ```
 
-XML is the default UI path. DSP lives in `PluginProcessor` (`vj::VelocityProcessor` + `prepare` / `processAudio`). Connect with `parameterId`, or `id` + `findComponentById()`. The processor is still full JUCE: override any `juce::AudioProcessor` method when the defaults are not enough. Framework goals: [`OBJECTIVES.md`](../OBJECTIVES.md).
+XML is the default UI path. DSP lives in `PluginProcessor` (`vj::VelocityProcessor` + `prepare` / `processAudio`). Connect with `parameterId`, or `id` + `findComponentById()`. The processor is still full JUCE: override any `juce::AudioProcessor` method when the defaults are not enough. Formats are Standalone and VST3, for macOS and Windows. The programmer bar is injected by Velocity in Standalone Debug — do not put it in `layout.xml`. Framework goals: [`OBJECTIVES.md`](../OBJECTIVES.md).
 
-If a control is not a built-in tag, wrap the JUCE widget in `cpp/components/` — see `LevelMeter.cpp`.
+Prefer built-in tags from `velocity/layout/` (`Switch`, `ToggleButton`, `Knob`, …). If a control is not a built-in tag and belongs only to this product, wrap the JUCE widget in `cpp/components/` — see `LevelMeter.cpp`. If it is generally useful, add it to the engine catalog instead.
 
 ## Custom XML component (3 steps)
 

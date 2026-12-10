@@ -4,7 +4,7 @@
 LevelMeterView::LevelMeterView()
 {
     setOpaque (true);
-    startTimerHz (30);
+    startTimerHz (refreshHz);
 }
 
 LevelMeterView::~LevelMeterView()
@@ -12,7 +12,7 @@ LevelMeterView::~LevelMeterView()
     stopTimer();
 }
 
-void LevelMeterView::setPeakSource (const std::atomic<float>* peakIn)
+void LevelMeterView::setPeakSource (std::atomic<float>* peakIn)
 {
     peak = peakIn;
 }
@@ -24,8 +24,23 @@ void LevelMeterView::setCaption (const juce::String& captionIn)
 
 void LevelMeterView::timerCallback()
 {
-    const float target = peak != nullptr ? peak->load() : 0.0f;
-    display = juce::jmax (target, display * 0.82f);
+    // True peak since last tick (audio accumulates; UI clears).
+    const float target = peak != nullptr
+        ? peak->exchange (0.0f, std::memory_order_relaxed)
+        : 0.0f;
+
+    if (target >= display)
+    {
+        display = target; // instant attack
+    }
+    else if (display > 0.0f)
+    {
+        const float db = juce::Decibels::gainToDecibels (display, -100.0f);
+        const float nextDb = db - releaseDbPerSecond / (float) refreshHz;
+        display = nextDb <= -100.0f ? 0.0f
+                                    : juce::Decibels::decibelsToGain (nextDb);
+    }
+
     repaint();
 }
 

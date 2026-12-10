@@ -27,6 +27,18 @@ namespace
             default: return std::tanh (x);
         }
     }
+
+    /** Keep the max since the UI last consumed the meter (see LevelMeter exchange). */
+    void accumulatePeak (std::atomic<float>& peak, float blockPeak) noexcept
+    {
+        float previous = peak.load (std::memory_order_relaxed);
+
+        while (blockPeak > previous)
+        {
+            if (peak.compare_exchange_weak (previous, blockPeak, std::memory_order_relaxed))
+                break;
+        }
+    }
 }
 
 PluginProcessor::PluginProcessor()
@@ -144,14 +156,14 @@ void PluginProcessor::processAudio (juce::AudioBuffer<float>& buffer, juce::Midi
             inPeak = juce::jmax (inPeak, std::abs (samples[i]));
     }
 
-    inputPeak.store (inPeak, std::memory_order_relaxed);
+    accumulatePeak (inputPeak, inPeak);
 
     bypassSmooth.setTargetValue (bypassParam->load() > 0.5f ? 1.0f : 0.0f);
 
     if (bypassSmooth.getCurrentValue() >= 0.999f && bypassSmooth.getTargetValue() >= 0.999f)
     {
         bypassSmooth.skip (numSamples);
-        outputPeak.store (inPeak, std::memory_order_relaxed);
+        accumulatePeak (outputPeak, inPeak);
         return;
     }
 
@@ -235,7 +247,7 @@ void PluginProcessor::processAudio (juce::AudioBuffer<float>& buffer, juce::Midi
         }
     }
 
-    outputPeak.store (outPeak, std::memory_order_relaxed);
+    accumulatePeak (outputPeak, outPeak);
 }
 
 juce::AudioProcessorEditor* PluginProcessor::createEditor()
@@ -244,15 +256,6 @@ juce::AudioProcessorEditor* PluginProcessor::createEditor()
                                              BinaryData::layout_xml, BinaryData::layout_xmlSize,
                                              [this] (vj::VelocityEditor& editor)
                                              {
-                                                 if (auto* button = dynamic_cast<juce::Button*> (
-                                                         editor.getLayout().findComponentById ("inspectButton")))
-                                                 {
-                                                     button->onClick = [&editor]()
-                                                     {
-                                                         editor.getLayout().toggleInspector();
-                                                     };
-                                                 }
-
                                                  if (auto* curve = dynamic_cast<FilterCurveView*> (
                                                          editor.getLayout().findComponentById ("filterCurve")))
                                                      curve->setReadouts (&cutoffHz, &resonanceAmount, &filterTypeIndex);

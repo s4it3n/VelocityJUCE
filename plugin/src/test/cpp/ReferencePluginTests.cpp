@@ -44,8 +44,12 @@ TEST_CASE ("Reference layout parses and binds parameters", "[plugin]")
 
     for (const char* id : { "filterCurve", "inputMeter", "outputMeter", "filterTypeBox",
                             "clipModeBox", "driveKnob", "cutoffKnob", "resonanceKnob",
-                            "mixKnob", "gainKnob", "bypassButton", "inspectButton", "statusBadge" })
+                            "mixKnob", "gainKnob", "bypassButton" })
         REQUIRE (layout.findComponentById (id) != nullptr);
+
+    // Programmer bar lives in VelocityEditor (Standalone Debug), not layout.xml
+    REQUIRE (layout.findComponentById ("inspectButton") == nullptr);
+    REQUIRE (layout.findComponentById ("statusBadge") == nullptr);
 
     for (const char* id : { "drive", "clipMode", "cutoff", "resonance", "filterType", "mix", "gain", "bypass" })
         REQUIRE (plugin.apvts.getParameter (id) != nullptr);

@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<Window width="960" height="600" background="1e1f22">
+<Window width="960" height="600" resizable="true" background="1e1f22">
   <Theme background="1e1f22" panel="2b2d30" border="393b40" cornerRadius="6"
          primary="3574f0" text="dfe1e5"/>
   <Layout>
     <FlexPanel id="root" flexDirection="column" padding="12" gap="12"
                x="0" y="0" width="960" height="600" background="1e1f22">
-      <FlexPanel id="header" flexDirection="row" justifyContent="spaceBetween"
-                 alignItems="center" padding="8" gap="8" height="48" background="2b2d30"
-                 border="393b40" flexGrow="0">
-        <Image src="logo.png" width="32" height="32" flexGrow="0" id="appLogo"/>
-        <Label text="VELOCITY FILTER" fontSize="16" color="3574f0" flexGrow="1" align="left"/>
-        <StatusBadge id="statusBadge" text="LIVE" color="57965c" width="72" height="24" flexGrow="0"/>
-        <Button id="inspectButton" text="Inspector" flexGrow="0" width="110" height="28"/>
-      </FlexPanel>
-
       <FlexPanel id="body" flexDirection="row" padding="0" gap="12" flexGrow="1" background="1e1f22">
         <FlexPanel title="Filter" flexDirection="column" padding="12" gap="8"
-                   width="210" background="2b2d30" border="393b40" flexGrow="0">
+                   width="216" background="2b2d30" border="393b40" flexGrow="0">
           <Label text="TYPE" fontSize="11" color="808896" height="16" align="left"/>
           <ComboBox id="filterTypeBox" parameterId="filterType"
                     options="Lowpass, Bandpass, Highpass, Notch" height="32"/>
@@ -33,7 +24,7 @@
         </FlexPanel>
 
         <FlexPanel title="Saturator" flexDirection="column" padding="12" gap="8"
-                   width="220" background="2b2d30" border="393b40" flexGrow="0">
+                   width="228" background="2b2d30" border="393b40" flexGrow="0">
           <Label text="CLIP" fontSize="11" color="808896" height="16" align="left"/>
           <ComboBox id="clipModeBox" parameterId="clipMode" options="Soft, Hard, Fold" height="32"/>
           <FlexPanel flexDirection="row" justifyContent="spaceBetween" gap="4" height="130" flexGrow="0">
@@ -45,7 +36,7 @@
         </FlexPanel>
 
         <FlexPanel title="Level" flexDirection="row" justifyContent="spaceBetween"
-                   alignItems="center" padding="8" gap="6" width="92"
+                   alignItems="center" padding="8" gap="6" width="100"
                    background="2b2d30" border="393b40" flexGrow="0">
           <LevelMeter id="inputMeter" text="IN" width="36" height="180" flexGrow="1"/>
           <LevelMeter id="outputMeter" text="OUT" width="36" height="180" flexGrow="1"/>
