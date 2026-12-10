@@ -13,8 +13,55 @@ namespace vj
           lookAndFeel (lookAndFeelIn),
           context { apvtsIn, attachmentPool, lookAndFeel }
     {
+        refreshDebugChromeFlag();
         registerPluginComponents();
         ensureBuiltinComponentsRegistered();
+    }
+
+    bool VelocityLayout::isRunningInsidePluginBundle()
+    {
+        const auto path = juce::File::getSpecialLocation (juce::File::currentExecutableFile)
+                              .getFullPathName();
+
+        return path.containsIgnoreCase (".vst3")
+            || path.containsIgnoreCase (".vst/")
+            || path.containsIgnoreCase (".component")
+            || path.containsIgnoreCase (".clap")
+            || path.containsIgnoreCase (".aaxplugin");
+    }
+
+    void VelocityLayout::refreshDebugChromeFlag()
+    {
+        #if JUCE_DEBUG
+        // Hosted plugins never show debugOnly chrome, even if wrapperType is still Undefined.
+        if (isRunningInsidePluginBundle())
+        {
+            context.includeDebugChrome = false;
+            return;
+        }
+
+        using W = juce::AudioProcessor::WrapperType;
+        const auto loadedAs = juce::PluginHostType::getPluginLoadedAs();
+        const auto wrapper = context.apvts.processor.wrapperType;
+
+        if (loadedAs == W::wrapperType_Standalone || wrapper == W::wrapperType_Standalone)
+        {
+            context.includeDebugChrome = true;
+            return;
+        }
+
+        if (loadedAs != W::wrapperType_Undefined
+            || (wrapper != W::wrapperType_Undefined && wrapper != W::wrapperType_Standalone))
+        {
+            context.includeDebugChrome = false;
+            return;
+        }
+
+        // Catch2 / no host wrapper: allow debugOnly so layout tests can see Inspector chrome.
+        context.includeDebugChrome = true;
+        #else
+        context.includeDebugChrome = false;
+        #endif
     }
 
     VelocityLayout::~VelocityLayout()
@@ -71,6 +118,9 @@ namespace vj
             if (element->hasTagName ("Layout") || element->hasTagName ("Theme"))
                 continue;
 
+            if (! XmlHelpers::shouldInclude (*element, context.includeDebugChrome))
+                continue;
+
             const auto tagName = element->getTagName();
             std::unique_ptr<VelocityComponent> newComp = ComponentFactory::getInstance().createComponent (tagName);
 
@@ -101,6 +151,7 @@ namespace vj
         ensureBuiltinComponentsRegistered();
         clearLayout();
 
+        refreshDebugChromeFlag();
         context.lookAndFeel = lookAndFeel;
 
         if (! xml->hasTagName ("Window") && ! xml->hasTagName ("VelocityLayout"))
@@ -113,6 +164,16 @@ namespace vj
 
         if (xml->hasAttribute ("height"))
             designHeight = juce::jmax (1, xml->getIntAttribute ("height"));
+
+        // resizable / resize: true = user can drag the editor; false = fixed design size
+        if (xml->hasAttribute ("resizable"))
+            windowResizable = xml->getBoolAttribute ("resizable", true)
+                           || xml->getStringAttribute ("resizable").equalsIgnoreCase ("true");
+        else if (xml->hasAttribute ("resize"))
+            windowResizable = xml->getBoolAttribute ("resize", true)
+                           || xml->getStringAttribute ("resize").equalsIgnoreCase ("true");
+        else
+            windowResizable = true;
 
         if (applyWindowSize)
             parent.setSize (designWidth, designHeight);
@@ -180,11 +241,33 @@ namespace vj
 
     void VelocityLayout::toggleInspector()
     {
+        setInspectorOpen (! isInspectorOpen());
+    }
+
+    bool VelocityLayout::isInspectorOpen() const
+    {
         #if JUCE_DEBUG
-        if (inspector != nullptr)
-            inspector.reset();
-        else
+        return inspector != nullptr;
+        #else
+        return false;
+        #endif
+    }
+
+    void VelocityLayout::setInspectorOpen (bool shouldBeOpen)
+    {
+        #if JUCE_DEBUG
+        if (shouldBeOpen == isInspectorOpen())
+            return;
+
+        if (shouldBeOpen)
             openInspector();
+        else
+            inspector.reset();
+
+        if (onInspectorChanged)
+            onInspectorChanged (shouldBeOpen);
+        #else
+        juce::ignoreUnused (shouldBeOpen);
         #endif
     }
 
@@ -192,7 +275,13 @@ namespace vj
     void VelocityLayout::openInspector()
     {
         inspector = std::make_unique<melatonin::Inspector> (parent, true);
-        inspector->onClose = [this]() { inspector.reset(); };
+        inspector->onClose = [this]()
+        {
+            inspector.reset();
+
+            if (onInspectorChanged)
+                onInspectorChanged (false);
+        };
         MediaResources::applyToWindowWithRetry (*inspector);
     }
     #endif

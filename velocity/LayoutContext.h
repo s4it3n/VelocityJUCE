@@ -13,5 +13,7 @@ namespace vj
         AttachmentPool& attachments;
         VelocityLookAndFeel* lookAndFeel = nullptr;
         bool useFlexLayout = false;
+        /** Standalone Debug (and unit tests): show debugOnly chrome. Hosts never do. */
+        bool includeDebugChrome = false;
     };
 }

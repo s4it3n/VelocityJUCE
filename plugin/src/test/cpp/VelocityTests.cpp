@@ -155,6 +155,149 @@ TEST_CASE ("FlexPanel layout parses and builds", "[velocity]")
     REQUIRE (velocityLayout.findComponentById ("flexBtn") != nullptr);
 }
 
+TEST_CASE ("ToggleButton creates a juce::ToggleButton", "[velocity]")
+{
+    juce::ScopedJuceInitialiser_GUI guiInit;
+
+    PluginProcessor plugin;
+    juce::Component dummyParent;
+    vj::VelocityLayout velocityLayout (dummyParent, plugin.apvts);
+
+    juce::String xmlTest = R"(
+        <Window width="200" height="80" background="101010">
+            <Layout>
+                <ToggleButton id="toggle" text="On" x="10" y="10" width="100" height="28"/>
+            </Layout>
+        </Window>
+    )";
+
+    REQUIRE (velocityLayout.loadFromString (xmlTest));
+
+    auto* toggle = dynamic_cast<juce::ToggleButton*> (velocityLayout.findComponentById ("toggle"));
+    REQUIRE (toggle != nullptr);
+    REQUIRE (toggle->getButtonText() == "On");
+}
+
+TEST_CASE ("Window resizable attribute is parsed", "[velocity]")
+{
+    juce::ScopedJuceInitialiser_GUI guiInit;
+
+    PluginProcessor plugin;
+    juce::Component dummyParent;
+    vj::VelocityLayout velocityLayout (dummyParent, plugin.apvts);
+
+    REQUIRE (velocityLayout.loadFromString (R"(
+        <Window width="400" height="200" resizable="false" background="101010">
+            <Layout/>
+        </Window>
+    )"));
+    REQUIRE_FALSE (velocityLayout.isWindowResizable());
+
+    REQUIRE (velocityLayout.loadFromString (R"(
+        <Window width="400" height="200" resize="true" background="101010">
+            <Layout/>
+        </Window>
+    )"));
+    REQUIRE (velocityLayout.isWindowResizable());
+}
+
+TEST_CASE ("debugOnly attribute is recognized", "[velocity]")
+{
+    auto xml = juce::XmlDocument::parse (R"(<Switch debugOnly="true" text="Inspector"/>)");
+    REQUIRE (xml != nullptr);
+    REQUIRE (vj::XmlHelpers::isDebugOnly (*xml));
+    REQUIRE (vj::XmlHelpers::shouldInclude (*xml, true));
+    REQUIRE_FALSE (vj::XmlHelpers::shouldInclude (*xml, false));
+}
+
+TEST_CASE ("debugOnly chrome is omitted for VST3 wrapper", "[velocity]")
+{
+    juce::ScopedJuceInitialiser_GUI guiInit;
+
+    juce::AudioProcessor::setTypeOfNextNewPlugin (juce::AudioProcessor::wrapperType_VST3);
+    PluginProcessor plugin;
+    juce::AudioProcessor::setTypeOfNextNewPlugin (juce::AudioProcessor::wrapperType_Undefined);
+
+    REQUIRE (plugin.wrapperType == juce::AudioProcessor::wrapperType_VST3);
+
+    juce::Component dummyParent;
+    vj::VelocityLayout velocityLayout (dummyParent, plugin.apvts);
+
+    juce::String xmlTest = R"(
+        <Window width="400" height="120" background="101010">
+            <Layout>
+                <FlexPanel id="header" debugOnly="true" flexDirection="row"
+                           x="0" y="0" width="400" height="48">
+                    <Label id="title" text="Title" flexGrow="1"/>
+                    <Switch id="inspectButton" text="Inspector" width="100" height="28"/>
+                </FlexPanel>
+                <Label id="body" text="Body" x="0" y="50" width="100" height="20"/>
+            </Layout>
+        </Window>
+    )";
+
+    REQUIRE (velocityLayout.loadFromString (xmlTest));
+    REQUIRE (velocityLayout.findComponentById ("body") != nullptr);
+    REQUIRE (velocityLayout.findComponentById ("header") == nullptr);
+    REQUIRE (velocityLayout.findComponentById ("title") == nullptr);
+    REQUIRE (velocityLayout.findComponentById ("inspectButton") == nullptr);
+}
+
+TEST_CASE ("Switch creates a pill toggle button", "[velocity]")
+{
+    juce::ScopedJuceInitialiser_GUI guiInit;
+
+    PluginProcessor plugin;
+    juce::Component dummyParent;
+    vj::VelocityLayout velocityLayout (dummyParent, plugin.apvts);
+
+    juce::String xmlTest = R"(
+        <Window width="200" height="80" background="101010">
+            <Layout>
+                <Switch id="power" text="Power" x="10" y="10" width="120" height="28"/>
+            </Layout>
+        </Window>
+    )";
+
+    REQUIRE (velocityLayout.loadFromString (xmlTest));
+
+    auto* power = dynamic_cast<vj::SwitchView*> (velocityLayout.findComponentById ("power"));
+    REQUIRE (power != nullptr);
+    REQUIRE (power->getClickingTogglesState());
+    REQUIRE (power->getButtonText() == "Power");
+}
+
+TEST_CASE ("FlexPanel gap only spaces between children", "[velocity]")
+{
+    juce::ScopedJuceInitialiser_GUI guiInit;
+
+    PluginProcessor plugin;
+    juce::Component dummyParent;
+    vj::VelocityLayout velocityLayout (dummyParent, plugin.apvts);
+
+    juce::String xmlTest = R"(
+        <Window width="200" height="80" background="101010">
+            <Layout>
+                <FlexPanel id="row" flexDirection="row" padding="0" gap="10"
+                           x="0" y="0" width="200" height="80">
+                    <Label id="left" text="L" width="95" height="40" flexGrow="0"/>
+                    <Label id="right" text="R" width="95" height="40" flexGrow="0"/>
+                </FlexPanel>
+            </Layout>
+        </Window>
+    )";
+
+    REQUIRE (velocityLayout.loadFromString (xmlTest));
+
+    auto* left = velocityLayout.findComponentById ("left");
+    auto* right = velocityLayout.findComponentById ("right");
+    REQUIRE (left != nullptr);
+    REQUIRE (right != nullptr);
+    REQUIRE (left->getWidth() == 95);
+    REQUIRE (right->getWidth() == 95);
+    REQUIRE (right->getX() == 105);
+}
+
 TEST_CASE ("Missing parameterId logs warning without crashing", "[velocity]")
 {
     juce::ScopedJuceInitialiser_GUI guiInit;
@@ -239,7 +382,7 @@ TEST_CASE ("Production layout XML parses from BinaryData", "[velocity]")
     REQUIRE (velocityLayout.loadFromString (xml));
     REQUIRE (dummyParent.getWidth() == 960);
     REQUIRE (dummyParent.getHeight() == 600);
-    REQUIRE (velocityLayout.findComponentById ("inspectButton") != nullptr);
     REQUIRE (velocityLayout.findComponentById ("outputMeter") != nullptr);
-    REQUIRE (velocityLayout.findComponentById ("statusBadge") != nullptr);
+    REQUIRE (velocityLayout.findComponentById ("inspectButton") == nullptr);
+    REQUIRE (velocityLayout.findComponentById ("header") == nullptr);
 }

@@ -36,6 +36,9 @@ namespace vj
             setColour (juce::TextButton::textColourOnId, themeConfig.text);
             setColour (juce::TextButton::buttonColourId, themeConfig.panel);
             setColour (juce::TextButton::buttonOnColourId, themeConfig.primary);
+            setColour (juce::ToggleButton::textColourId, themeConfig.text);
+            setColour (juce::ToggleButton::tickColourId, themeConfig.primary);
+            setColour (juce::ToggleButton::tickDisabledColourId, themeConfig.textMuted);
             setColour (juce::ComboBox::backgroundColourId, themeConfig.panel);
             setColour (juce::ComboBox::outlineColourId, themeConfig.border);
             setColour (juce::ComboBox::textColourId, themeConfig.text);
@@ -133,6 +136,10 @@ namespace vj
                                    bool shouldDrawButtonAsHighlighted,
                                    bool shouldDrawButtonAsDown) override
         {
+            // ToggleButtons draw their own tick box; skip the filled TextButton chrome.
+            if (dynamic_cast<juce::ToggleButton*> (&button) != nullptr)
+                return;
+
             auto bounds = button.getLocalBounds().toFloat();
             auto cornerRadius = themeConfig.cornerRadius;
 
@@ -151,6 +158,39 @@ namespace vj
 
             g.setColour (button.getToggleState() ? themeConfig.primary : themeConfig.border);
             g.drawRoundedRectangle (bounds.reduced (0.5f), cornerRadius, 1.0f);
+        }
+
+        void drawTickBox (juce::Graphics& g, juce::Component& component,
+                          float x, float y, float w, float h,
+                          bool ticked, bool isEnabled,
+                          bool shouldDrawButtonAsHighlighted,
+                          bool shouldDrawButtonAsDown) override
+        {
+            juce::ignoreUnused (component, shouldDrawButtonAsHighlighted, shouldDrawButtonAsDown);
+
+            auto box = juce::Rectangle<float> (x, y, w, h).reduced (1.0f);
+            const float corner = juce::jmin (themeConfig.cornerRadius, box.getHeight() * 0.25f);
+
+            g.setColour (isEnabled ? themeConfig.knobTrack : themeConfig.knobTrack.withMultipliedAlpha (0.5f));
+            g.fillRoundedRectangle (box, corner);
+
+            g.setColour (isEnabled ? themeConfig.border : themeConfig.border.withMultipliedAlpha (0.5f));
+            g.drawRoundedRectangle (box, corner, 1.0f);
+
+            if (ticked)
+            {
+                g.setColour (isEnabled ? themeConfig.primary
+                                       : component.findColour (juce::ToggleButton::tickDisabledColourId));
+
+                auto tick = box.reduced (box.getWidth() * 0.22f);
+                juce::Path path;
+                path.startNewSubPath (tick.getX(), tick.getCentreY());
+                path.lineTo (tick.getCentreX() - 1.0f, tick.getBottom());
+                path.lineTo (tick.getRight(), tick.getY());
+
+                g.strokePath (path, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved,
+                                                          juce::PathStrokeType::rounded));
+            }
         }
 
         void drawComboBox (juce::Graphics& g, int width, int height, bool isButtonDown,

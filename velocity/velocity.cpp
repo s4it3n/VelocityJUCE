@@ -20,6 +20,9 @@ namespace vj
         factory.registerComponent<ButtonComponent> ("Button");
         factory.registerComponent<ButtonComponent> ("ToggleButton");
 
+        factory.registerComponent<SwitchComponent> ("Switch");
+        factory.registerComponent<SwitchComponent> ("ToggleSwitch");
+
         factory.registerComponent<KnobComponent> ("Knob");
         factory.registerComponent<KnobComponent> ("Slider");
 

@@ -27,6 +27,8 @@ BEGIN_JUCE_MODULE_DECLARATION
 #include "layout/FlexLayout.h"
 #include "layout/KnobComponent.h"
 #include "layout/ButtonComponent.h"
+#include "layout/SwitchComponent.h"
+#include "layout/DebugChromeBar.h"
 #include "layout/LabelComponent.h"
 #include "layout/ImageComponent.h"
 #include "layout/ComboBoxComponent.h"

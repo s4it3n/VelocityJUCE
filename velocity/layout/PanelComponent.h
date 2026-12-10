@@ -50,6 +50,9 @@ namespace vj
 
             for (auto* childElement : element->getChildIterator())
             {
+                if (! XmlHelpers::shouldInclude (*childElement, context.includeDebugChrome))
+                    continue;
+
                 auto tagName = childElement->getTagName();
                 auto childComp = ComponentFactory::getInstance().createComponent (tagName);
 

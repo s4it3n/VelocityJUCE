@@ -29,6 +29,8 @@ namespace vj
         bool loadFromFile (const juce::File& layoutFile, bool applyWindowSize = true);
 
         void toggleInspector();
+        void setInspectorOpen (bool shouldBeOpen);
+        bool isInspectorOpen() const;
         void refreshWindowIcons();
         void relayout();
 
@@ -39,8 +41,11 @@ namespace vj
         juce::String getLastError() const { return lastError; }
         int getDesignWidth() const { return designWidth; }
         int getDesignHeight() const { return designHeight; }
+        bool isWindowResizable() const { return windowResizable; }
+        bool includesDebugChrome() const { return context.includeDebugChrome; }
 
         std::function<void()> onLayoutReloaded;
+        std::function<void (bool isOpen)> onInspectorChanged;
 
     private:
         bool parseAndBuild (const juce::String& xmlString, bool applyWindowSize);
@@ -51,6 +56,8 @@ namespace vj
         void clearLayout();
         void parseTheme (const juce::XmlElement& rootXml);
         void buildFromContainer (const juce::XmlElement& containerElement);
+        void refreshDebugChromeFlag();
+        static bool isRunningInsidePluginBundle();
 
         static juce::Component* findComponentByIdRecursive (juce::Component& root,
                                                             const juce::String& componentId);
@@ -67,6 +74,7 @@ namespace vj
         juce::String lastError;
         int designWidth = 800;
         int designHeight = 540;
+        bool windowResizable = true;
         #if JUCE_DEBUG
         std::unique_ptr<melatonin::Inspector> inspector;
         #endif

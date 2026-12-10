@@ -5,6 +5,9 @@
 #include "VelocityLayout.h"
 #include "MediaResources.h"
 #include "theme/VelocityLookAndFeel.h"
+#if JUCE_DEBUG
+#include "layout/DebugChromeBar.h"
+#endif
 
 namespace vj
 {
@@ -20,20 +23,23 @@ namespace vj
                         const char* xmlData,
                         int xmlSize)
             : juce::AudioProcessorEditor (&processorIn),
-              layout (*this, apvts, &lookAndFeel),
+              layout (layoutHost, apvts, &lookAndFeel),
               binaryXmlData (xmlData),
               binaryXmlSize (xmlSize)
         {
+            addAndMakeVisible (layoutHost);
             initEditor();
             loadInitialLayout();
+            syncFrameChrome();
         }
 
         VelocityEditor (juce::AudioProcessor& processorIn,
                         juce::AudioProcessorValueTreeState& apvts,
                         const juce::String& xmlString)
             : juce::AudioProcessorEditor (&processorIn),
-              layout (*this, apvts, &lookAndFeel)
+              layout (layoutHost, apvts, &lookAndFeel)
         {
+            addAndMakeVisible (layoutHost);
             initEditor();
 
             if (! layout.loadFromString (xmlString))
@@ -41,6 +47,8 @@ namespace vj
                 setSize (800, 550);
                 repaint();
             }
+
+            syncFrameChrome();
         }
 
         ~VelocityEditor() override
@@ -74,6 +82,14 @@ namespace vj
 
         void resized() override
         {
+            auto bounds = getLocalBounds();
+
+            #if JUCE_DEBUG
+            if (debugChrome != nullptr)
+                debugChrome->setBounds (bounds.removeFromTop (DebugChromeBar::kHeight));
+            #endif
+
+            layoutHost.setBounds (bounds);
             layout.relayout();
         }
 
@@ -115,12 +131,11 @@ namespace vj
         void initEditor()
         {
             setLookAndFeel (&lookAndFeel);
-            setResizable (true, true);
-            setResizeLimits (400, 300, 1920, 1080);
             setWantsKeyboardFocus (true);
 
             layout.onLayoutReloaded = [this]()
             {
+                syncFrameChrome();
                 repaint();
 
                 if (onLayoutReloaded)
@@ -129,6 +144,84 @@ namespace vj
 
             applyAppIcon();
         }
+
+        /** Keep the AudioProcessorEditor sized to the layout design (hosts read this). */
+        void syncFrameChrome()
+        {
+            #if JUCE_DEBUG
+            if (layout.includesDebugChrome())
+            {
+                if (debugChrome == nullptr)
+                {
+                    const auto title = getAudioProcessor() != nullptr
+                        ? getAudioProcessor()->getName()
+                        : juce::String ("Velocity");
+
+                    debugChrome = std::make_unique<DebugChromeBar> (title);
+                    addAndMakeVisible (*debugChrome);
+                    wireDebugChrome();
+                }
+            }
+            else
+            {
+                debugChrome.reset();
+            }
+            #endif
+
+            applyEditorSizeAndResizePolicy();
+        }
+
+        void applyEditorSizeAndResizePolicy()
+        {
+            const int width = juce::jmax (1, layout.getDesignWidth());
+            int height = juce::jmax (1, layout.getDesignHeight());
+
+            #if JUCE_DEBUG
+            if (debugChrome != nullptr)
+                height += DebugChromeBar::kHeight;
+            #endif
+
+            const bool resizable = layout.isWindowResizable();
+            setResizable (resizable, resizable);
+
+            if (resizable)
+            {
+                setResizeLimits (juce::jmin (400, width),
+                                 juce::jmin (300, height),
+                                 juce::jmax (1920, width),
+                                 juce::jmax (1080, height));
+            }
+            else
+            {
+                setResizeLimits (width, height, width, height);
+            }
+
+            if (getWidth() != width || getHeight() != height)
+                setSize (width, height);
+            else
+                resized();
+        }
+
+        #if JUCE_DEBUG
+        void wireDebugChrome()
+        {
+            if (debugChrome == nullptr)
+                return;
+
+            debugChrome->setInspectorToggle (layout.isInspectorOpen());
+
+            layout.onInspectorChanged = [this] (bool isOpen)
+            {
+                if (debugChrome != nullptr)
+                    debugChrome->setInspectorToggle (isOpen);
+            };
+
+            debugChrome->onInspectorToggled = [this] (bool isOpen)
+            {
+                layout.setInspectorOpen (isOpen);
+            };
+        }
+        #endif
 
         void loadInitialLayout()
         {
@@ -257,7 +350,7 @@ namespace vj
 
                 applyAppIcon();
                 layout.refreshWindowIcons();
-                layout.relayout();
+                syncFrameChrome();
                 repaint();
             }
         }
@@ -292,12 +385,14 @@ namespace vj
         }
 
         VelocityLookAndFeel lookAndFeel;
+        juce::Component layoutHost;
         VelocityLayout layout;
 
         const char* binaryXmlData = nullptr;
         int binaryXmlSize = 0;
 
         #if JUCE_DEBUG
+        std::unique_ptr<DebugChromeBar> debugChrome;
         juce::File layoutFile;
         juce::File mediaDir;
         juce::Time lastLayoutModTime;

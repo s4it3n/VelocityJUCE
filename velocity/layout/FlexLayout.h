@@ -94,7 +94,8 @@ namespace vj
             flexBox.alignItems = props.alignItems;
             flexBox.alignContent = props.alignContent;
 
-            const auto halfGap = props.gap / 2;
+            const bool isRow = props.direction == juce::FlexBox::Direction::row
+                            || props.direction == juce::FlexBox::Direction::rowReverse;
 
             for (int i = 0; i < components.size(); ++i)
             {
@@ -118,12 +119,13 @@ namespace vj
                     item.minHeight = (float) child.height;
                 }
 
-                if (props.gap > 0)
+                // Gap only between items — outer margins were eating panel width and clipping the right edge.
+                if (props.gap > 0 && i < components.size() - 1)
                 {
-                    item.margin = { (float) halfGap,
-                                    (float) halfGap,
-                                    (float) halfGap,
-                                    (float) halfGap };
+                    if (isRow)
+                        item.margin.right = (float) props.gap;
+                    else
+                        item.margin.bottom = (float) props.gap;
                 }
 
                 flexBox.items.add (item);

@@ -46,6 +46,19 @@ namespace vj {
 
             return { x, y, w, h };
         }
+
+        /** True when the element is marked debugOnly="true". */
+        static bool isDebugOnly (const juce::XmlElement& element)
+        {
+            return element.getBoolAttribute ("debugOnly", false)
+                || element.getStringAttribute ("debugOnly").equalsIgnoreCase ("true");
+        }
+
+        /** Skip debugOnly nodes unless includeDebugChrome is set (Standalone Debug). */
+        static bool shouldInclude (const juce::XmlElement& element, bool includeDebugChrome)
+        {
+            return ! isDebugOnly (element) || includeDebugChrome;
+        }
     };
 
 }
