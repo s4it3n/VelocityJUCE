@@ -9,17 +9,23 @@ add_subdirectory("${PAMPLEJUCE_ROOT}/modules/clap-juce-extensions"
 add_subdirectory("${PAMPLEJUCE_ROOT}/modules/melatonin_inspector"
                  "${CMAKE_CURRENT_BINARY_DIR}/melatonin_inspector")
 
-# --- plugin module (your VST/AU/Standalone target) ---
+# --- plugin module (settings from plugin/src/main/velocity.properties) ---
 juce_add_plugin("${PROJECT_NAME}"
     COMPANY_NAME "${COMPANY_NAME}"
     BUNDLE_ID "${BUNDLE_ID}"
     COPY_PLUGIN_AFTER_BUILD TRUE
     PLUGIN_MANUFACTURER_CODE ${VELOCITY_manufacturerCode}
     PLUGIN_CODE ${VELOCITY_pluginCode}
-    FORMATS "${FORMATS}"
+    FORMATS ${FORMATS}
     PRODUCT_NAME "${PRODUCT_NAME}"
     ICON_BIG "${CMAKE_SOURCE_DIR}/plugin/src/main/res/media/logo.png"
     ICON_SMALL "${CMAKE_SOURCE_DIR}/plugin/src/main/res/media/logo.png"
+    IS_SYNTH ${VELOCITY_IS_SYNTH}
+    NEEDS_MIDI_INPUT ${VELOCITY_NEEDS_MIDI_INPUT}
+    NEEDS_MIDI_OUTPUT ${VELOCITY_NEEDS_MIDI_OUTPUT}
+    IS_MIDI_EFFECT ${VELOCITY_IS_MIDI_EFFECT}
+    EDITOR_WANTS_KEYBOARD_FOCUS ${VELOCITY_EDITOR_WANTS_KEYBOARD_FOCUS}
+    VST3_CATEGORIES ${VELOCITY_VST3_CATEGORIES}
     NEEDS_CURL FALSE
     NEEDS_WEB_BROWSER FALSE)
 
@@ -53,6 +59,8 @@ add_library(SharedCode INTERFACE
     "${_VELOCITY}/layout/LabelComponent.h"
     "${_VELOCITY}/layout/ImageComponent.h"
     "${_VELOCITY}/layout/ButtonComponent.h"
+    "${_VELOCITY}/layout/SwitchComponent.h"
+    "${_VELOCITY}/layout/DebugChromeBar.h"
     "${_VELOCITY}/layout/KnobComponent.h"
     "${_VELOCITY}/layout/ComboBoxComponent.h")
 
@@ -60,7 +68,7 @@ target_include_directories(SharedCode INTERFACE "${CMAKE_SOURCE_DIR}")
 
 clap_juce_extensions_plugin(TARGET "${PROJECT_NAME}"
     CLAP_ID "${BUNDLE_ID}"
-    CLAP_FEATURES audio-effect)
+    CLAP_FEATURES ${VELOCITY_CLAP_FEATURES_LIST})
 
 include(SharedCodeDefaults)
 
